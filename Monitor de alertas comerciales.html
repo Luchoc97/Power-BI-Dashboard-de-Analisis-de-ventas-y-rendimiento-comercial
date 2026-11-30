@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Monitor de alertas comerciales</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap">
+<style>
+:root{--bg:#111a27;--card:#16212f;--ln:#243246;--ink:#fff;--mut:#8da0b6;--c0:#4aa3e3;--c1:#f4b233;--c2:#3fc7ae;--ko:#ef7b6b;--pill:#cfdcf0;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 "Plus Jakarta Sans",system-ui,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:26px 18px 60px}
+h1{font-size:clamp(28px,4.5vw,38px);font-weight:800;margin:0 0 4px}.sub{color:var(--mut);margin:0 0 16px}
+.g{display:grid;gap:14px;margin-bottom:14px}.g3{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}.g21{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media(max-width:820px){.g21{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:16px 18px}
+.card h2{font-size:17px;font-weight:700;margin:0 0 4px}.d{color:var(--mut);font-size:13.5px;margin:2px 0 10px}
+.k span{color:var(--mut);font-size:13.5px}.k b{display:block;font-size:27px;font-weight:800;margin:3px 0 1px}.k small{color:var(--mut)}
+.k{border-left:4px solid var(--ln)}.k.ok{border-left-color:var(--c2)}.k.wa{border-left-color:var(--c1)}.k.ko{border-left-color:var(--ko)}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:end;margin:6px 0 16px}.ctl label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
+select,button{font:inherit;font-weight:700;color:var(--ink);background:var(--card);border:1px solid var(--ln);border-radius:999px;padding:8px 16px;cursor:pointer}
+select{border-radius:8px;font-weight:500}button[aria-pressed=true]{background:var(--pill);color:#0f1b2b;border-color:var(--pill)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.al{background:var(--card);border:1px solid var(--ln);border-left:5px solid var(--ln);border-radius:10px;margin-bottom:10px}
+.al summary{cursor:pointer;padding:12px 16px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;list-style:none}.al summary::-webkit-details-marker{display:none}
+.al[data-p="3"]{border-left-color:var(--ko)}.al[data-p="2"]{border-left-color:var(--c1)}.al[data-p="1"]{border-left-color:var(--c0)}.al[data-p="0"]{border-left-color:var(--c2)}
+.bd{font-size:12px;font-weight:800;padding:2px 10px;border-radius:999px;color:#0f1b2b}.p3 .bd,.bd.p3{background:var(--ko)}.bd.p2{background:var(--c1)}.bd.p1{background:var(--c0)}.bd.p0{background:var(--c2)}
+.dm{color:var(--mut);font-size:13px}.tt{font-weight:700}.ab{padding:0 16px 14px;display:grid;gap:8px}.ab p{margin:0;max-width:80ch}.ab b{color:var(--mut);font-weight:500;font-size:12.5px;display:block}
+.ev{font-variant-numeric:tabular-nums}
+svg{display:block;width:100%;height:auto}table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--ln);vertical-align:top}th{color:var(--mut);font-weight:500;position:sticky;top:0;background:var(--card)}
+.sc{max-height:360px;overflow:auto}ul.l{list-style:none;margin:0;padding:0}ul.l li{padding:6px 0;border-bottom:1px solid var(--ln);display:flex;justify-content:space-between;gap:10px}
+.okc{color:var(--c2)}.koc{color:var(--ko)}.wac{color:var(--c1)}
+:focus-visible{outline:2px solid var(--c0);outline-offset:2px}
+</style></head><body><main>
+<h1>Monitor de alertas comerciales</h1>
+<p class="sub" id="sub"></p>
+<div class="ctl">
+<label>Sensibilidad estadística (z modificado): <b id="kv"></b><input id="k" type="range" min="2" max="4.5" step=".25" value="3"></label>
+<label>Dominio<select id="dm"></select></label>
+<button id="re">Reevaluar ahora</button>
+</div>
+<div class="chips" id="chips" role="group" aria-label="Filtro de prioridad"></div>
+<div class="g g3" id="kp" style="margin-top:14px"></div>
+<div class="g g21"><div class="card"><h2>Estado actual de los datos</h2><p class="d">Qué contiene el modelo y qué tan confiable es.</p><ul class="l" id="st"></ul></div>
+<div class="card"><h2>Ventas diarias y días atípicos</h2><p class="d" id="cd"></p><svg id="ch" viewBox="0 0 560 230" role="img" aria-label="Ingreso diario con días atípicos marcados"></svg></div></div>
+<h2 style="font-size:22px;margin:24px 0 10px">Alertas generadas</h2><div id="al"></div>
+<div class="g g21" style="margin-top:20px"><div class="card"><h2>Reglas de monitoreo y umbrales</h2><p class="d">Todas las reglas evaluadas, incluidas las que no se activaron.</p><div class="sc"><table id="rl"></table></div></div>
+<div class="card"><h2>Validación del sistema de alertas</h2><p class="d">Pruebas automáticas del detector con datos sintéticos y cuadres del modelo.</p><ul class="l" id="vl"></ul></div></div>
+<p class="d">Este panel es una instantánea del modelo de Power BI Desktop. Una vigilancia en tiempo real exige repetir la extracción y recalcular con los mismos umbrales; los pasos de análisis ya están automatizados aquí.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id),TOT=289555.5,
+Y=[5957.5,10120,10062.25,10120,9091.25,18151.5,9376,9075.75,6600.25,7171.25,9391.5,8745,10079.25,11386.5,7524,8348.75,12218.5,7489.25,11754.25,9316,7985,7985,11059.75,7768.75,9602.5,7495.75,9693,8513.25,11128.75,6572.25,9772.75],
+TX=[50,80,86,80,78,156,80,78,58,60,80,75,88,86,56,60,85,56,85,70,60,60,80,57,69,55,68,61,85,50,74],
+CL=[45,33,37,33,33,33,33,33,33,33,33,33,79,16,7,42,57,50,70,63,47,51,65,49,57,45,58,53,66,46,62],
+SU=[28,34,27,35,35,35,35,35,35,35,35,35,50,19,8,41,43,39,43,47,42,44,47,43,46,42,45,47,45,44,46],
+SS="1|Moda Central|5976,75|48;2|Fashion Oeste|11196,75|70;3|Chic Norte|7910|73;4|Estilo Este|5511|55;5|Trendy Sur|6303,75|50;6|Glamour Centro|5707,75|45;7|Elegante Norte|7013|60;8|Clásica Sur|4262|50;9|Moderna Este|5393,5|35;10|Vanguardista Oeste|8008,5|73;11|Urbana Norte|4744,5|31;12|Cosmopolita Sur|2965,25|27;13|Exótica Este|7886|43;14|Tradicional Oeste|8204,75|71;15|Contemporánea Norte|8244,75|49;16|Sofisticada Sur|5556,75|60;17|Exclusiva Este|2522,75|23;18|Original Oeste|3908,5|45;19|Vibrante Norte|6713,25|69;20|Dinámica Sur|6408,75|43;21|Chic Urbana Este|4262,5|33;22|Estilo Vanguardista Oeste|5142|41;23|Elegancia Norte|7206,25|43;24|Estilo Urbano Sur|5574|42;25|Clásico Moderno Este|5169|43;26|Moda Vanguardista Oeste|3865,75|46;27|Fashion Chic Norte|4925,25|40;28|Urbana Sofisticada Sur|3066,75|22;29|Exótico Contemporáneo Este|5630,5|42;30|Moderno Tradicional Oeste|5511,5|57;31|Estilo Cosmopolita Norte|7972,25|43;32|Chic Contemporáneo Sur|5840|41;33|Moda Sofisticada Este|7670|44;34|Vanguardista Original Oeste|2789|17;35|Estilo Exótico Norte|6288,5|49;36|Cosmopolita Exclusiva Sur|6169,25|51;37|Moderna Dinámica Este|10499,25|63;38|Chic Estilo Oeste|4385,25|30;39|Elegancia Urbana Norte|5523,25|46;40|Estilo Clásico Sur|6089|39;41|Urbana Tradicional Este|6488,25|45;42|Vanguardista Chic Oeste|7708,75|50;43|Estilo Contemporáneo Norte|3264,25|29;44|Clásica Moderna Sur|9197,5|68;45|Fashion Exótica Este|3578|27;46|Sofisticada Dinámica Oeste|5198,75|45;47|Exclusiva Urbana Norte|4922,75|54;48|Original Chic Sur|4115,75|40;49|Estilo Cosmopolita Este|1277|11;50|Moderna Elegancia Oeste|5787|45",
+CS="1:315,75:2;2:639,75:5;3:1026:8;4:1165,25:8;5:623:5;6:253,5:3;7:921:8;8:1670,25:9;9:667,5:5;10:8174,25:50;11:683,75:5;12:1612,5:9;13:1976,5:26;14:1081,25:6;15:1482,5:12;16:1042,25:6;17:738,5:7;18:674,75:7;19:1223,75:9;20:284,75:4;21:2564:21;22:4686:33;23:3532,25:29;24:1107:7;25:441:6;26:265,25:2;27:1301,75:9;28:1280,25:8;29:1034:9;30:531,75:5;31:1899,25:31;32:1041,25:6;33:3655,75:30;34:1479,25:13;35:706,25:5;36:954:6;37:9176,5:50;38:933,5:7;39:1203,5:9;40:607,75:4;41:532,5:4;42:542,25:5;43:597,25:6;44:2547,5:28;45:1203,25:7;46:554,25:5;47:618:7;48:396,75:3;49:356:3;50:1023,5:8;51:872,25:5;52:1540,25:9;53:3320,5:34;54:952,5:7;55:1222,75:9;56:8840,5:39;57:4415,5:32;58:521:4;59:1124,75:7;60:685,25:8;61:1013:8;62:1401,75:10;63:1370,25:11;64:434,5:5;65:409:3;66:4982:33;67:1052,25:9;68:599,75:4;69:3193:30;70:471:3;71:811,5:6;72:1229:10;73:1376,5:10;74:1733:9;75:612,25:4;76:542,75:6;77:10732,5:75;78:2806,25:32;79:1111,5:9;80:366:4;81:909:8;82:1398,75:8;83:1233,5:7;84:1227:10;85:434,75:5;86:960:6;87:984,5:10;88:3418,25:29;89:1382,75:9;90:671:5;91:1244,75:10;92:1265:10;93:498,5:4;94:723,25:6;95:2245,25:29;96:347:4;97:437,75:3;98:1209,75:8;99:2168:26;100:448,5:4;101:4020,75:35;102:1026,25:7;103:794,75:5;104:933:8;105:401:3;106:788:5;107:668,75:5;108:1392:9;109:2972,75:32;110:2690,75:28;111:457:4;112:8321,25:71;113:888,5:8;114:914,5:7;115:612,25:4;116:921,5:8;117:600,5:4;118:827:7;119:754,75:6;120:848:6;121:579,25:5;122:3596:30;123:4291,5:25;124:1128:7;125:804,25:5;126:1127:9;127:501,75:5;128:640,25:6;129:4219:30;130:791:6;131:111:2;132:601:4;133:5715,5:30;134:844:8;135:528:3;136:924:7;137:406,5:3;138:386,5:3;139:974:8;140:2110:15;141:734,75:5;142:986,5:8;143:1129,5:7;144:131:1;145:2156,25:26;146:135,5:1;147:781,5:7;148:608,5:5;149:677,25:8;150:818:7;151:532,5:4;152:230:3;153:994,25:5;154:4685,5:27;155:5613,5:54;156:1180:9;157:416,25:5;158:1384,5:8;159:694:7;160:186,25:2;161:512,75:3;162:361:4;163:1830,25:21;164:538,5:4;165:1286,75:7;166:2415:27;167:1745,5:12;168:2780:28;169:1078,75:7;170:75:1;171:703,75:4;172:275,75:2;173:568,5:4;174:828,75:5;175:832,5:5;176:2169,25:27;177:628,25:6;178:2460,25:15;179:1532,75:11;180:794,25:6;181:838,5:7;182:833,5:5;183:1003:6;184:330,75:4;185:739,5:4;186:596,25:6;187:225,75:1;188:6543,25:46;189:672,75:6;190:255,25:1;191:5026,75:31;192:461,5:4;193:210,75:1;196:47,25:1;197:2408,25:19;198:2601:29;199:2178,25:28",
+PS="38|Deportivos Running|9|31;74|Chanclas de Verano|10|18;198|Sombrero de Paja|11|25;159|Collar de Plata|11|24;133|Pantalones Chinos|11|28;109|Camisa de Lino|12|21;28|Falda Plisada|12|29;23|Zapatillas de Casa|13|38;137|Zapatillas de Senderismo|13|26;178|Camiseta Básica|13|37;97|Chaleco de Algodón|14|30;127|Camisa de Manga Larga|14|25;148|Blusa Elegante|14|29;11|Zapatos de Cuero|14|25;82|Jersey de Algodón|14|33;50|Alpargatas|15|28;115|Falda Larga|15|28;64|Camisa a Cuadros|16|29;163|Pantalones Vaqueros|16|28;88|Suéter de Invierno|17|30;99|Pulsera de Plata|18|37",
+VS="9|16.1|2|2422;5|13.9|2|2272;8.5|15.5|2|1827;10|20.7|2|2582;7.8|13|5|7171;9|17.5|2|2085;8.5|15.3|2|2718;8|15.1|2|2939;7|12.3|2|2370;7|12.6|6|6063;8|16.9|2|3779;5|11.3|2|3333;6.5|15.5|2|2400;6.5|17.5|2|3724;6.8|15.4|5|6674;5|12.9|2|1852;7.5|12|2|2946;6.5|15.9|2|3396;7|13.8|2|2568;7.8|16.7|6|7079;7.5|21.2|2|4022;7|14.7|2|2818;6.5|18.3|2|3135;5.5|17.1|2|3335;8|16.2|5|7111;8.5|16.1|2|3083;7|14.4|2|3521;10.5|12.3|2|2072;7|16.6|2|1988;6.3|19.8|6|8617;11|10.7|2|3378;8|14.4|2|3029;6.5|20.6|2|4076;6.5|16.8|2|2282;7.8|19.6|5|8202;5.5|18|2|2796;11.5|18.1|2|3304;8|14.8|2|2156;9|18.5|2|2226;7|19.4|6|8001;5.5|14.5|2|2525;9.5|16.7|2|2356;10|16.6|2|2759;9.5|15.9|2|2865;6.6|19.9|5|6104;7.5|15.4|2|2045;4.5|20.3|2|2178;6|17.3|2|1797;8|21.5|2|2752;8.3|21.1|6|5834;4|16.7|2|3580;8.5|20|2|2923;5|14.4|2|3401;8.5|20.3|2|4053;9|14.8|5|5518;10|20.8|2|1779;6.5|22.3|2|2756;7|20.5|2|2400;6.5|16.9|2|3462;8|17.8|6|7601;9.5|21.5|2|3221;8.5|22.4|2|3456;8.5|16.5|2|2563;6|22.4|2|3459;7.4|17.1|5|5920;8.5|19.7|2|2609;7|16.9|2|3850;7|22.3|2|3166;7|15.5|2|3036;7.4|13.2|5|6632;6|19.6|2|3054;6|15.8|2|3877;6.5|18.2|2|3341;7.5|15|2|2983;9|18|5|7992;8|12.1|2|3622;8.5|15|2|3028;6.5|14.6|2|2919;7.5|14.8|2|2894;10.4|16.4|5|6741;9|17.9|2|2886;6|18.3|2|3674;9|15.1|2|3220;9|13.2|2|2839;9.4|20.7|5|6712;7|17.9|2|3188;10|15.1|2|4007;9|15|2|2842;10.5|20|2|4245;9.6|18.9|5|6169;6.5|20.1|2|3261;9|16.4|2|3272;10|18.7|2|1919;6.5|18.6|2|2571;7.6|18|5|6150;8.5|20.3|2|2238;5|18.7|2|3361;8|20.6|2|2325;6|22.1|2|2614;7|18.9|5|5564",
+PN={4:"Ropa Moderna",28:"Accesorios Deportivos",30:"Calzados Originales",31:"Moda Plus Size",35:"Calzados Deportivos",37:"Zapatos de Cuero",40:"Calzados Informales",43:"Accesorios de Verano",56:"Moda Urbana",57:"Zapatos Deportivos",62:"Zapatos Elegantes",64:"Ropa Formal",68:"Accesorios Elegantes",75:"Calzados Deportivos",80:"Calzados Informales",87:"Zapatería Infantil",89:"Ropa Elegante",93:"Accesorios Elegantes",99:"Ropa Vintage"},
+CN={77:"Clara Rossi",37:"Diego Ramírez",56:"Alice Durand",112:"Daniel Blanco",10:"Maria Silva",188:"Chloe Martin",133:"Eva Novak",155:"Oliver Smith",191:"Mateo Ruiz",66:"Emily Wang"};
+const f=s=>+String(s).replace(",","."),SUC=SS.split(";").map(r=>{const a=r.split("|");return{id:+a[0],n:a[1],i:f(a[2]),t:+a[3]}}),
+CLI=CS.split(";").map(r=>{const a=r.split(":");return{id:+a[0],i:f(a[1]),t:+a[2]}}),
+PRD=PS.split(";").map(r=>{const a=r.split("|");return{id:+a[0],n:a[1],s:+a[2],u:+a[3],c:+a[2]/(+a[3]/31)}}),
+PRV=VS.split(";").map((r,x)=>{const a=r.split("|").map(Number);return{id:x+1,d:a[0],v:a[1],n:a[2],i:a[3]}});
+const n0=v=>Math.round(v).toLocaleString("es-CO"),n2=v=>v.toLocaleString("es-CO",{minimumFractionDigits:2,maximumFractionDigits:2}),pc=v=>v.toLocaleString("es-CO",{maximumFractionDigits:1})+" %",sum=a=>a.reduce((s,v)=>s+v,0),mean=a=>sum(a)/a.length,dd=i=>(i+1)+" may";
+const med=a=>{const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2},qt=(a,p)=>{const s=[...a].sort((x,y)=>x-y),i=(s.length-1)*p,l=Math.floor(i);return s[l]+(s[Math.min(l+1,s.length-1)]-s[l])*(i-l)};
+function mz(a){const m=med(a),d=med(a.map(v=>Math.abs(v-m)));if(d>0)return a.map(x=>.6745*(x-m)/d);const e=mean(a.map(v=>Math.abs(v-m)));return a.map(x=>e>0?(x-m)/(1.2533*e):0)}
+const flg=(a,k)=>mz(a).map((z,i)=>({i,z})).filter(o=>Math.abs(o.z)>k);
+function runs(a,m){const r=[];let c=1,s=0;for(let i=1;i<=a.length;i++){if(i<a.length&&a[i]===a[i-1])c++;else{if(c>=m)r.push([s,i-1]);c=1;s=i}}return r}
+const PRI=["Baja","Media","Alta","Crítica"],pn=id=>"#"+id+(PN[id]?" "+PN[id]:""),cn=id=>CN[id]||"Cliente #"+id;
+let R=[],pf=-1;
+function build(k){R=[];const add=(dom,name,thr,obs,al)=>R.push({dom,name,thr,obs,al});
+const days=Math.floor((Date.now()-Date.UTC(2024,4,31))/864e5);
+add("Datos","Frescura de los datos","Último registro hace ≤ 2 días",`31 may 2024 (hace ${n0(days)} días)`,days>2?[3,"Datos desactualizados",`Último registro: 31 may 2024, hace ${n0(days)} días.`,"El modelo no recibe registros desde esa fecha, y el monitoreo en tiempo real depende de datos recientes.","Todas las demás alertas describen mayo de 2024, no la situación actual.","Actualizar el origen o programar la actualización del modelo. Si es una muestra histórica, tratar esta alerta como informativa."]:null);
+const pe=153/2266*100;add("Datos","Entrega anterior a la venta","≤ 2 % de las ventas",`153 ventas (${pc(pe)})`,pe>2?[2,"Fechas de entrega incoherentes",`153 de 2.266 ventas (${pc(pe)}) tienen fecha_entrega anterior a la venta; 23 más son del mismo día.`,"Una entrega no puede ocurrir antes de la venta: hay errores de captura o de carga.","Cualquier indicador de plazos de entrega calculado hoy sería poco fiable.","Corregir la regla de captura en el origen y recalcular los plazos antes de medir cumplimiento logístico."]:null);
+add("Datos","Integridad total = cantidad × valor","0 discrepancias","0 discrepancias; 0 nulos en fecha y total",null);
+const F=flg(Y,k),mY=med(Y);
+add("Ventas","Ingreso diario atípico","|z modificado| > "+k,F.length?F.length+" día(s)":"Ninguno",F.length?[Math.max(...F.map(o=>Math.abs(o.z)))>1.5*k?2:1,`Ventas diarias atípicas (${F.length} día${F.length>1?"s":""})`,F.map(o=>`${dd(o.i)}: ${n2(Y[o.i])} (z ${o.z.toFixed(1).replace(".",",")})`).join(" · "),`Estos días se alejan de la mediana diaria (${n2(mY)}) más de lo que permite el umbral.`,F.some(o=>o.z>0)?`Un pico con transacciones también muy altas (${F.filter(o=>o.z>0).map(o=>dd(o.i)+": "+TX[o.i]).join(", ")}) apunta a carga duplicada o a una campaña puntual, no a demanda orgánica.`:"Caídas aisladas suelen indicar interrupciones de captura o de operación.","Confirmar el origen del día. Hasta entonces, excluirlo de promedios y pronósticos."]:null);
+const TK=Y.map((v,i)=>v/TX[i]),FT=flg(TK,k);
+add("Ventas","Ticket diario atípico","|z modificado| > "+k,FT.length?FT.length+" día(s)":"Ninguno",FT.length?[1,"Ticket promedio diario atípico",FT.map(o=>`${dd(o.i)}: ${n2(TK[o.i])}`).join(" · "),"El valor medio por venta cambió más de lo normal ese día.","Puede deberse a cambios en la mezcla de productos o en descuentos.","Revisar la mezcla de productos y las promociones de esos días."]:null);
+const l7=mean(Y.slice(-7)),p7=mean(Y.slice(-14,-7)),dl=(l7/p7-1)*100;
+add("Ventas","Tendencia 7 días","Cambio ≤ ±15 %",(dl>=0?"+":"")+pc(dl),Math.abs(dl)>15?[dl<0?2:1,"Cambio fuerte de tendencia semanal",`Últimos 7 días ${n2(l7*7)} frente a ${n2(p7*7)} de la semana previa (${pc(dl)}).`,"El ritmo reciente se separa del anterior.",dl<0?"Posible pérdida de demanda o de disponibilidad.":"Posible efecto de campaña o de estacionalidad.","Contrastar con calendario comercial e inventario."]:null);
+const rn=runs(CL,5);
+add("Clientes","Valor repetido en clientes activos","≥ 5 días iguales seguidos",rn.length?rn.map(r=>`${dd(r[0])} a ${dd(r[1])}`).join(", "):"Ninguno",rn.length?[2,"Patrón repetitivo en clientes activos",rn.map(r=>`Del ${dd(r[0])} al ${dd(r[1])}: ${CL[r[0]]} clientes distintos cada día (${r[1]-r[0]+1} días seguidos).`).join(" "),"Un conteo exactamente igual durante tantos días no es comportamiento natural.","Sugiere carga automática o datos generados, que sesgan cualquier análisis de comportamiento de clientes.","Auditar el proceso de carga de ventas de esas fechas."]:null);
+const FC=flg(CL,k);
+add("Clientes","Clientes activos atípicos","|z modificado| > "+k,FC.length?FC.length+" día(s)":"Ninguno",FC.length?[2,"Clientes activos fuera de rango",FC.map(o=>`${dd(o.i)}: ${CL[o.i]} (mediana ${med(CL)})`).join(" · "),"El número de clientes distintos cambió bruscamente.","Una caída fuerte con ventas estables indica concentración en pocos clientes o error de registro.","Verificar la identificación de clientes en esas fechas."]:null);
+const t10=sum([...CLI].sort((a,b)=>b.i-a.i).slice(0,10).map(c=>c.i))/TOT*100;
+add("Clientes","Concentración de los 10 mayores","≤ 25 % de las ventas",pc(t10),t10>25?[1,"Concentración en pocos clientes",`Los 10 clientes principales aportan ${pc(t10)} de las ventas.`,"Superan el umbral del 25 %.","Perder a unos pocos clientes movería de forma visible el total.","Plan de fidelización y seguimiento mensual de esos clientes."]:null);
+const big=CLI.filter(c=>c.i/TOT>.03).sort((a,b)=>b.i-a.i);
+add("Clientes","Cliente individual > 3 % de ventas","≤ 3 % por cliente",big.length?big.map(c=>cn(c.id)).join(", "):"Ninguno",big.length?[1,"Dependencia de clientes individuales",big.map(c=>`${cn(c.id)}: ${n2(c.i)} (${pc(c.i/TOT*100)})`).join(" · "),"Cada uno supera el 3 % de las ventas del mes.","Son clientes clave: una baja de su actividad es una señal temprana.","Asignar responsable comercial y vigilar su frecuencia de compra."]:null);
+const c1=CLI.filter(c=>c.t===1).length,pc1=c1/CLI.length*100;
+add("Clientes","Clientes con una sola compra","≤ 5 % de clientes",`${c1} (${pc(pc1)})`,pc1>5?[0,"Clientes sin recompra",`${c1} clientes compraron una sola vez.`,"Superan el umbral.","Posible fuga temprana.","Campaña de reactivación."]:null);
+const tiers=[[10,3,"crítica"],[14,2,"alta"],[18.01,1,"media"]];let lo=0;
+tiers.forEach(([hi,p,nm],j)=>{const L=PRD.filter(x=>x.c>=lo&&x.c<hi).sort((a,b)=>a.c-b.c);lo=hi;
+add("Productos",`Cobertura de inventario ${j?(j===1?"10–14":"14–18")+" días":"< 10 días"}`,"Cobertura ≥ 18 días al ritmo de mayo",L.length?L.length+" producto(s)":"Ninguno",L.length?[p,`Riesgo de quiebre de stock (${nm}): ${L.length} producto${L.length>1?"s":""}`,L.slice(0,8).map(x=>`${x.n} (#${x.id}): ${x.s} unid., ${n0(x.c)} días`).join(" · ")+(L.length>8?` · y ${L.length-8} más`:""),"El stock actual alcanza para pocos días al ritmo de ventas de mayo.","Sin reposición habrá ventas perdidas, sobre todo en productos de alta rotación.","Emitir orden de compra prioritaria; revisar plazos del proveedor."]:null)});
+const FS=flg(SU,k);
+add("Sucursales","Sucursales activas por día atípicas","|z modificado| > "+k,FS.length?FS.length+" día(s)":"Ninguno",FS.length?[2,"Caída de sucursales activas",FS.map(o=>`${dd(o.i)}: ${SU[o.i]} de 50 (mediana ${med(SU)})`).join(" · "),"Muy pocas sucursales registraron ventas esos días.","Puede ser cierre operativo, falla de integración o carga incompleta de datos.","Confirmar con operaciones y con TI si hubo caída de sistemas."]:null);
+const mS=med(SUC.map(s=>s.i)),LS=SUC.filter(s=>s.i<.5*mS).sort((a,b)=>a.i-b.i);
+add("Sucursales","Ventas < 50 % de la mediana","≥ 50 % de la mediana ("+n2(mS)+")",LS.length?LS.length+" sucursal(es)":"Ninguna",LS.length?[LS.some(s=>s.i<.3*mS)?2:1,"Sucursales con bajo rendimiento",LS.map(s=>`#${s.id} ${s.n}: ${n2(s.i)} (${pc(s.i/mS*100)} de la mediana, ${s.t} ventas)`).join(" · "),"Venden menos de la mitad que una sucursal típica.","Posible problema de ubicación, personal o surtido.","Revisar horarios, inventario y capacitación en esas sucursales."]:null);
+const s3=sum([...SUC].sort((a,b)=>b.i-a.i).slice(0,3).map(s=>s.i))/TOT*100;
+add("Sucursales","Concentración de las 3 mayores","≤ 15 % de las ventas",pc(s3),s3>15?[1,"Concentración en pocas sucursales",pc(s3),"","",""]:null);
+const FD=flg(PRV.map(p=>p.d),k).filter(o=>o.z>0);
+add("Proveedores","Plazo de entrega atípico","z modificado > "+k,FD.length?FD.length+" proveedor(es)":"Ninguno",FD.length?[1,"Proveedores con plazos de entrega largos",FD.map(o=>`${pn(PRV[o.i].id)}: ${PRV[o.i].d.toLocaleString("es-CO")} días (mediana ${med(PRV.map(p=>p.d)).toLocaleString("es-CO")})`).join(" · "),"Entregan bastante más lento que el resto.","Un plazo largo amplifica el riesgo de quiebre, sobre todo en productos con poca cobertura.","Negociar plazos o activar un proveedor alterno."]:null);
+const iv=PRV.map(p=>p.i),q1=qt(iv,.25),q3=qt(iv,.75),up=q3+1.5*(q3-q1),HI=PRV.filter(p=>p.i>up).sort((a,b)=>b.i-a.i);
+add("Proveedores","Ventas asociadas altas","≤ Q3 + 1,5·IQR ("+n0(up)+")",HI.length?HI.length+" proveedor(es)":"Ninguno",HI.length?[1,"Dependencia de proveedores clave",HI.map(p=>`${pn(p.id)}: ${n0(p.i)} en ventas`).join(" · "),"Surten productos que concentran una parte alta de las ventas.","Una falla de estos proveedores afectaría una porción grande de los ingresos. Las cifras se solapan porque un producto puede tener varios proveedores.","Asegurar contratos, inventario de seguridad y proveedor alterno."]:null);
+const FV=flg(PRV.map(p=>p.v),k).filter(o=>o.z>0);
+add("Proveedores","Costo medio atípico","z modificado > "+k,FV.length?FV.length+" proveedor(es)":"Ninguno",FV.length?[0,"Costos de proveedor altos",FV.map(o=>`${pn(PRV[o.i].id)}: ${n2(PRV[o.i].v)}`).join(" · "),"Cobran bastante más que el resto.","Puede erosionar el margen.","Comparar precios con alternativas."]:null);
+return{F,F2:F}}
+function render(){const k=+$("k").value;$("kv").textContent=k.toString().replace(".",",");const{F}=build(k);
+const AL=R.filter(r=>r.al).map(r=>({dom:r.dom,p:r.al[0],t:r.al[1],ev:r.al[2],why:r.al[3],int:r.al[4],act:r.al[5]})).sort((a,b)=>b.p-a.p),dm=$("dm").value;
+const cnt=[0,0,0,0];AL.forEach(a=>cnt[a.p]++);
+$("sub").textContent=`Datos del modelo ventas.pbix · corte 31 de mayo de 2024 · evaluado ${new Date().toLocaleString("es-CO")} · ${R.length} reglas, ${AL.length} alertas`;
+$("chips").innerHTML=[["Todas",-1,AL.length],...[3,2,1,0].map(p=>[PRI[p],p,cnt[p]])].map(c=>`<button aria-pressed="${pf===c[1]}" data-p="${c[1]}">${c[0]} · ${c[2]}</button>`).join("");
+const TK=Y.map((v,i)=>v/TX[i]),lastY=Y[30],tk=lastY/TX[30],cov=PRD.filter(x=>x.c<14).length,pe=153/2266*100,st=(c)=>c?"ko":"ok";
+const kp=(a,b,c,s)=>`<div class="card k ${s}"><span>${a}</span><b>${b}</b><small>${c}</small></div>`,l7=mean(Y.slice(-7)),p7=mean(Y.slice(-14,-7)),dl=(l7/p7-1)*100;
+$("kp").innerHTML=kp("Ingreso, últimos 7 días",n2(l7*7),(dl>=0?"+":"")+pc(dl)+" frente a la semana previa",Math.abs(dl)>15?"ko":Math.abs(dl)>8?"wa":"ok")+kp("Ticket del 31 may",n2(tk),"Mediana diaria "+n2(med(TK)),Math.abs(tk/med(TK)-1)>.2?"wa":"ok")+kp("Clientes activos (31 may)",CL[30],"Mediana diaria "+med(CL),CL[30]<.6*med(CL)?"ko":"ok")+kp("Sucursales activas (31 may)",SU[30]+" de 50","Mediana diaria "+med(SU),SU[30]<.6*med(SU)?"ko":"ok")+kp("Productos con < 14 días de stock",cov,"de 219 productos",cov>5?"ko":cov>0?"wa":"ok")+kp("Entregas incoherentes",pc(pe),"153 de 2.266 ventas",pe>2?"ko":"ok");
+const days=Math.floor((Date.now()-Date.UTC(2024,4,31))/864e5);
+$("st").innerHTML=[["Ventas en el modelo","2.266"],["Periodo","1 al 31 mayo 2024"],["Clientes / sucursales / proveedores","197 / 50 / 100"],["Frescura",`<span class="${days>2?"koc":"okc"}">hace ${n0(days)} días</span>`],["Entregas incoherentes",`<span class="koc">${pc(pe)}</span>`],["Total = cantidad × valor",'<span class="okc">100 % consistente</span>'],["Nulos en fecha y total",'<span class="okc">0</span>']].map(r=>`<li><span>${r[0]}</span><b>${r[1]}</b></li>`).join("");
+// gráfico
+const mx=Math.max(...Y)*1.08,X=i=>40+i*(510/30),Yy=v=>200-v/mx*180,fi=new Set(F.map(o=>o.i));
+$("cd").textContent=`Línea punteada = mediana (${n2(med(Y))}). Rojo = día atípico con sensibilidad ${k.toString().replace(".",",")}.`;
+$("ch").innerHTML=[0,.5,1].map(g=>`<line x1="40" x2="550" y1="${Yy(mx*g)}" y2="${Yy(mx*g)}" stroke="var(--ln)"/><text x="34" y="${Yy(mx*g)+4}" text-anchor="end" font-size="10" fill="var(--mut)">${n0(mx*g/1000)}k</text>`).join("")+`<line x1="40" x2="550" y1="${Yy(med(Y))}" y2="${Yy(med(Y))}" stroke="var(--mut)" stroke-dasharray="4 4"/><polyline fill="none" stroke="var(--c0)" stroke-width="2" points="${Y.map((v,i)=>X(i)+","+Yy(v)).join(" ")}"/>`+Y.map((v,i)=>`<circle cx="${X(i)}" cy="${Yy(v)}" r="${fi.has(i)?6:3}" fill="${fi.has(i)?"var(--ko)":"var(--c0)"}"><title>${dd(i)}: ${n2(v)}</title></circle>`).join("")+[0,4,9,14,19,24,29].map(i=>`<text x="${X(i)}" y="220" text-anchor="middle" font-size="10" fill="var(--mut)">${i+1}</text>`).join("");
+// alertas
+const doms=["Todos",...new Set(R.map(r=>r.dom))];if($("dm").options.length!==doms.length)$("dm").innerHTML=doms.map(d=>`<option>${d}</option>`).join("");$("dm").value=dm||"Todos";
+const sh=AL.filter(a=>(pf<0||a.p===pf)&&(($("dm").value==="Todos")||a.dom===$("dm").value));
+$("al").innerHTML=sh.length?sh.map(a=>`<details class="al" data-p="${a.p}" ${a.p===3?"open":""}><summary><span class="bd p${a.p}">${PRI[a.p]}</span><span class="tt">${a.t}</span><span class="dm">${a.dom}</span></summary><div class="ab"><p class="ev"><b>Evidencia</b>${a.ev}</p><p><b>Explicación del evento</b>${a.why}</p><p><b>Interpretación automática</b>${a.int}</p><p><b>Acción recomendada</b>${a.act}</p></div></details>`).join(""):'<div class="card d">Sin alertas con este filtro.</div>';
+$("rl").innerHTML="<tr><th>Dominio</th><th>Regla</th><th>Umbral</th><th>Observado</th><th>Estado</th></tr>"+R.map(r=>`<tr><td>${r.dom}</td><td>${r.name}</td><td>${r.thr}</td><td>${r.obs}</td><td class="${r.al?"koc":"okc"}">${r.al?PRI[r.al[0]]:"✓ Sin alerta"}</td></tr>`).join("");
+validate()}
+function validate(){const T=[];const t=(n,ok,d)=>T.push([n,ok,d]);
+let s=Y.slice();s[19]*=3;t("Detecta un pico inyectado (día 20 × 3)",flg(s,3).some(o=>o.i===19&&o.z>0),"");
+s=Y.slice();s[24]*=.15;t("Detecta una caída inyectada (día 25 × 0,15)",flg(s,3).some(o=>o.i===24&&o.z<0),"");
+t("No alerta en una serie constante",flg([5,5,5,5,5,5,5,5],3).length===0,"");
+t("No alerta en una serie suave sintética",flg(Y.map((_,i)=>10+Math.sin(i)),3).length===0,"");
+t("Detecta valores repetidos en serie de prueba",runs([1,2,3,3,3,3,3,3,4],5).length===1,"");
+t("Menos sensibilidad no genera más alertas",flg(Y,2).length>=flg(Y,4).length,flg(Y,2).length+" con z=2 frente a "+flg(Y,4).length+" con z=4");
+t("Ventas por sucursal cuadran con el total del modelo",Math.abs(sum(SUC.map(x=>x.i))-TOT)<.5,n2(sum(SUC.map(x=>x.i))));
+t("Ventas por cliente cuadran con el total del modelo",Math.abs(sum(CLI.map(x=>x.i))-TOT)<.5,n2(sum(CLI.map(x=>x.i))));
+t("Ventas diarias cuadran con el total del modelo",Math.abs(sum(Y)-TOT)<.5,n2(sum(Y)));
+$("vl").innerHTML=T.map(r=>`<li><span>${r[0]}${r[2]?`<br><small class="dm">${r[2]}</small>`:""}</span><b class="${r[1]?"okc":"koc"}">${r[1]?"✓ Aprobada":"✗ Falla"}</b></li>`).join("")}
+$("k").oninput=render;$("dm").onchange=render;$("re").onclick=render;
+$("chips").onclick=e=>{const b=e.target.closest("button");if(b){pf=+b.dataset.p;render()}};
+try{render()}catch(e){$("sub").textContent="Error: "+e.message}
+</script></body></html>

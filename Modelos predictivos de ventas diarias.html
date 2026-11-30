@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Modelos predictivos de ventas diarias</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f2f4f1;--card:#fff;--ink:#1d2a24;--mut:#59675f;--line:#dbe2dc;--a:#1f7a5c;--b:#d4890a;--c:#3a6ea5;--bad:#c93d3d;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1713;--card:#18231d;--ink:#e8f0eb;--mut:#9db0a5;--line:#2a3a31;--a:#4cc49a;--b:#f2b134;--c:#6fa8e8;--bad:#ff7b72;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1713;--card:#18231d;--ink:#e8f0eb;--mut:#9db0a5;--line:#2a3a31;--a:#4cc49a;--b:#f2b134;--c:#6fa8e8;--bad:#ff7b72;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
+main{max-width:1200px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:clamp(1.5rem,3.4vw,2.2rem);font-weight:800;margin:0 0 4px;letter-spacing:-.02em}
+h2{font-size:1rem;margin:0 0 2px;font-weight:700}
+.sub,.note,footer{color:var(--mut)}.sub{margin:0 0 16px}.note{font-size:.82rem;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.ctl{display:flex;flex-wrap:wrap;gap:18px;align-items:end;margin-bottom:12px}
+.ctl label{display:flex;flex-direction:column;font-size:.85rem;color:var(--mut);gap:4px}
+.ctl .chk{flex-direction:row;align-items:center;gap:6px;color:var(--ink)}
+select{font:inherit;color:var(--ink);padding:6px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--card)}
+input:focus-visible,select:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:12px}
+.kpi b{display:block;font-size:1.5rem;font-weight:800;letter-spacing:-.02em}.kpi span{color:var(--mut);font-size:.88rem}
+.verdict{border-left:6px solid var(--b);margin-bottom:12px;font-size:1.02rem}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:12px}
+.w6{grid-column:span 6}.w12{grid-column:span 12}
+@media(max-width:860px){.w6{grid-column:span 12}}
+.box{position:relative;height:290px}
+table{width:100%;border-collapse:collapse;font-size:.86rem}
+th,td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child,td:nth-child(2),th:nth-child(2){text-align:left}th{color:var(--mut);font-weight:600}
+tr.sel td{background:color-mix(in srgb,var(--a) 14%,transparent);font-weight:600}
+ul,ol{margin:0;padding-left:20px}li{margin:6px 0;max-width:88ch}
+footer{font-size:.82rem;margin-top:16px}
+</style>
+</head>
+<body>
+<main>
+<h1>Predicción de ventas diarias: comparación de modelos</h1>
+<p class="sub">Tres referencias simples y cinco algoritmos entrenados y evaluados en tu navegador con las ventas de mayo de 2024 del modelo ventas.pbix.</p>
+<div class="card ctl" role="group" aria-label="Configuración del entrenamiento">
+<label>Días de prueba: <b id="tv">7</b><input id="t" type="range" min="5" max="9" value="7"></label>
+<label class="chk"><input id="fc" type="checkbox" checked> Variables de calendario</label>
+<label class="chk"><input id="fh" type="checkbox" checked> Variables de historial</label>
+<label>Ver detalle del modelo<select id="ms"></select></label>
+</div>
+<div class="card verdict" id="vd"></div>
+<div class="kpis" id="kpis"></div>
+<div class="grid">
+<section class="card w6"><h2>Dataset y variable objetivo</h2><ul id="ds"></ul></section>
+<section class="card w6"><h2>Variables predictoras y configuración</h2><ul id="vr"></ul></section>
+<section class="card w12"><h2>Comparación de modelos</h2><p class="note">Los hiperparámetros se eligen con validación cruzada temporal solo con datos de entrenamiento; la prueba se usa una vez. Mejora = reducción del error frente a la mejor referencia simple.</p><div style="overflow-x:auto"><table id="tb"></table></div></section>
+<section class="card w6"><h2>Error medio absoluto (MAE) por modelo</h2><p class="note">Menor es mejor. Validación cruzada frente a prueba.</p><div class="box"><canvas id="cCmp"></canvas></div></section>
+<section class="card w6"><h2>Real frente a predicción (total diario)</h2><p class="note" id="dn"></p><div class="box"><canvas id="cPred"></canvas></div></section>
+<section class="card w12"><h2>Pronóstico del 1 al 7 de junio con el modelo seleccionado</h2><p class="note">Total diario con intervalo aproximado del 80%, calculado con el error del periodo de prueba.</p><div class="box"><canvas id="cFc"></canvas></div></section>
+<section class="card w6"><h2>Interpretación</h2><ul id="ins"></ul></section>
+<section class="card w6"><h2>Recomendaciones finales</h2><ol id="rec"></ol></section>
+</div>
+<footer>Valores en la moneda del modelo. Todo el entrenamiento ocurre en tu navegador; no se modifica el modelo de Power BI.</footer>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const CN=["Calzado","Accesorios","Ropa"];
+const H0=[[1462,3429,3679.25,3943.25,3113.5,5973.25,3293.25,3261.75,2000,2630.5,2500.5,3394,2921.25,3556,1567.5,2634.5,3740.5,2722,3689.5,2952.5,3027.75,2746.25,2444.25,2722,3016,2183.25,3297,3188.75,3196.25,1847,3460],
+[1923.5,3410,3021,3707,3001,6204.25,2891,2621.25,3222.25,1163,4269.25,2611.5,3048.5,4500.25,2449.5,2317.5,3879.5,2236,3461.5,3436,2153.5,2631.25,4099.5,2633,3625,2892,3783,2688.75,4466.25,2219.25,3248.25],
+[2572,3281,3362,2469.75,2976.75,5974,3191.75,3192.75,1378,3377.75,2621.75,2739.5,4109.5,3330.25,3507,3396.75,4598.5,2531.25,4603.25,2927.5,2803.75,2607.5,4516,2413.75,2961.5,2420.5,2613,2635.75,3466.25,2506,3064.5]];
+const sum=a=>a.reduce((x,y)=>x+y,0),mean=a=>sum(a)/a.length;
+const num=(n,d=0)=>n.toLocaleString("es-CO",{minimumFractionDigits:d,maximumFractionDigits:d}),pct=x=>num(x*100,1)+"%";
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function mkRow(h,c,d){const a=h[c],g=i=>a[i-1],L=(n)=>mean(Array.from({length:n},(_,k)=>d-1-k).filter(i=>i>=1).map(g));return{c,d,dow:(d+1)%7,lag1:g(d-1),ma3:L(3),ma7:L(7),y:a[d-1]}}
+const rowsFor=(h,f,t)=>{const R=[];for(let c=0;c<3;c++)for(let d=f;d<=t;d++)R.push(mkRow(h,c,d));return R};
+let O={cal:true,his:true};
+const vec=r=>{const v=[+(r.c===0),+(r.c===1),+(r.c===2)];if(O.cal){for(let k=0;k<7;k++)v.push(+(r.dow===k));v.push(r.d)}if(O.his)v.push(r.lag1,r.ma3,r.ma7);return v};
+function prep(rows){const X=rows.map(vec),mu=X[0].map((_,j)=>mean(X.map(x=>x[j]))),sg=X[0].map((_,j)=>Math.sqrt(mean(X.map(x=>(x[j]-mu[j])**2)))||1);return{X:X.map(x=>x.map((v,j)=>(v-mu[j])/sg[j])),t:r=>vec(r).map((v,j)=>(v-mu[j])/sg[j])}}
+function solve(M,b){const n=b.length;for(let i=0;i<n;i++){let p=i;for(let r=i+1;r<n;r++)if(Math.abs(M[r][i])>Math.abs(M[p][i]))p=r;[M[i],M[p]]=[M[p],M[i]];[b[i],b[p]]=[b[p],b[i]];for(let r=i+1;r<n;r++){const f=M[r][i]/M[i][i];for(let c=i;c<n;c++)M[r][c]-=f*M[i][c];b[r]-=f*b[i]}}
+ const x=new Array(n).fill(0);for(let i=n-1;i>=0;i--){x[i]=(b[i]-sum(M[i].slice(i+1).map((v,j)=>v*x[i+1+j])))/M[i][i]}return x}
+function tree(X,y,idx,dep,P,r){const m=mean(idx.map(i=>y[i])),n=idx.length;if(dep>=P.depth||n<2*P.leaf)return{v:m};
+ const nf=X[0].length,fs=P.mtry?[...Array(nf).keys()].sort(()=>r()-.5).slice(0,P.mtry):[...Array(nf).keys()];let best=null;const tot=sum(idx.map(i=>y[i])),tot2=n;
+ for(const f of fs){const s=[...idx].sort((a,b)=>X[a][f]-X[b][f]);let ls=0;for(let j=0;j<n-1;j++){ls+=y[s[j]];const nl=j+1,nr=n-nl;if(nl<P.leaf||nr<P.leaf||X[s[j]][f]===X[s[j+1]][f])continue;const g=ls*ls/nl+(tot-ls)**2/nr;if(!best||g>best.g)best={g,f,t:(X[s[j]][f]+X[s[j+1]][f])/2}}}
+ if(!best)return{v:m};const L=idx.filter(i=>X[i][best.f]<=best.t),Rr=idx.filter(i=>X[i][best.f]>best.t);return{f:best.f,t:best.t,l:tree(X,y,L,dep+1,P,r),r:tree(X,y,Rr,dep+1,P,r)}}
+const pt=(n,x)=>n.v!==undefined?n.v:pt(x[n.f]<=n.t?n.l:n.r,x);
+const MODELS=[
+{id:"naive",name:"Ingenuo (valor de ayer)",grid:[{}],fit:()=>r=>r.lag1,hist:1},
+{id:"ma7",name:"Media móvil de 7 días",grid:[{}],fit:()=>r=>r.ma7,hist:1},
+{id:"mean",name:"Promedio histórico por categoría",grid:[{}],fit(rows){const m=[0,1,2].map(c=>mean(rows.filter(r=>r.c===c).map(r=>r.y)));return r=>m[r.c]}},
+{id:"ridge",name:"Regresión lineal (Ridge)",grid:[0.1,1,10,100].map(a=>({alpha:a})),fit(rows,P){const{X,t}=prep(rows),y=rows.map(r=>r.y),p=X[0].length+1,A=X.map(x=>[1,...x]),M=Array.from({length:p},(_,i)=>Array.from({length:p},(_,j)=>sum(A.map(a=>a[i]*a[j]))+(i===j&&i>0?P.alpha:0))),b=Array.from({length:p},(_,i)=>sum(A.map((a,k)=>a[i]*y[k]))),w=solve(M,b);return r=>{const x=[1,...t(r)];return sum(x.map((v,i)=>v*w[i]))}}},
+{id:"knn",name:"Vecinos más cercanos (kNN)",grid:[3,5,8,12].map(k=>({k})),fit(rows,P){const{X,t}=prep(rows),y=rows.map(r=>r.y);return r=>{const x=t(r);return mean(X.map((z,i)=>[z.reduce((s,v,j)=>s+(v-x[j])**2,0),y[i]]).sort((a,b)=>a[0]-b[0]).slice(0,P.k).map(a=>a[1]))}}},
+{id:"tree",name:"Árbol de decisión",grid:[2,3,4].flatMap(d=>[3,6].map(l=>({depth:d,leaf:l}))),fit(rows,P){const{X,t}=prep(rows),y=rows.map(r=>r.y),T=tree(X,y,X.map((_,i)=>i),0,P,rng(1));return r=>pt(T,t(r))}},
+{id:"rf",name:"Bosque aleatorio",grid:[3,5].flatMap(d=>[4,8].map(m=>({depth:d,leaf:2,mtry:m,n:40}))),fit(rows,P){const{X,t}=prep(rows),y=rows.map(r=>r.y),r0=rng(7),n=X.length,F=[];for(let q=0;q<P.n;q++){const idx=Array.from({length:n},()=>Math.floor(r0()*n));F.push(tree(X,y,idx,0,P,r0))}return r=>{const x=t(r);return mean(F.map(T=>pt(T,x)))}}},
+{id:"gb",name:"Gradient boosting",grid:[0.05,0.1].flatMap(l=>[60,120].flatMap(n=>[1,2].map(d=>({lr:l,n,depth:d,leaf:2})))),fit(rows,P){const{X,t}=prep(rows),y=rows.map(r=>r.y),m0=mean(y),F=y.map(()=>m0),Ts=[],idx=X.map((_,i)=>i),r0=rng(3);for(let q=0;q<P.n;q++){const res=y.map((v,i)=>v-F[i]),T=tree(X,res,idx,0,P,r0);Ts.push(T);X.forEach((x,i)=>F[i]+=P.lr*pt(T,x))}return r=>{const x=t(r);return m0+P.lr*sum(Ts.map(T=>pt(T,x)))}}}];
+const met=(rows,p)=>{const e=rows.map((r,i)=>p[i]-r.y),yb=mean(rows.map(r=>r.y));return{mae:mean(e.map(Math.abs)),rmse:Math.sqrt(mean(e.map(x=>x*x))),mape:mean(rows.map((r,i)=>Math.abs(e[i])/r.y)),r2:1-sum(e.map(x=>x*x))/sum(rows.map(r=>(r.y-yb)**2))}};
+let RES=null,T=24;
+function run(){T=31-+document.getElementById("t").value;O={cal:document.getElementById("fc").checked,his:document.getElementById("fh").checked};
+ const all=rowsFor(H0,2,31),tr=all.filter(r=>r.d<=T),te=all.filter(r=>r.d>T),starts=[T-8,T-5,T-2];
+ RES=MODELS.map(m=>{let best=null;for(const P of m.grid){const cv=mean(starts.map((s,i)=>{const e=i===2?T:s+2,a=tr.filter(r=>r.d<s),b=tr.filter(r=>r.d>=s&&r.d<=e),f=m.fit(a,P);return met(b,b.map(f)).mae}));if(!best||cv<best.cv)best={P,cv}}
+  const f=m.fit(tr,best.P),pr=te.map(f),mt=met(te,pr);return{m,P:best.P,cv:best.cv,pr,mt,f}});
+ RES.te=te;RES.all=all;
+ const ref=Math.min(RES[0].mt.mae,RES[1].mt.mae,RES[2].mt.mae);RES.forEach(r=>r.sk=1-r.mt.mae/ref);RES.ref=ref;
+ RES.sel=RES.reduce((a,b)=>b.cv<a.cv?b:a);
+ const sl=document.getElementById("ms");if(!sl.options.length)sl.innerHTML=MODELS.map(m=>`<option value="${m.id}">${m.name}</option>`).join("");
+ sl.value=RES.sel.m.id;draw()}
+const hp=P=>Object.keys(P).length?Object.entries(P).map(([k,v])=>k+"="+v).join(", "):"sin parámetros";
+let ch={};
+function mk(id,type,o){return new Chart(document.getElementById(id),{type,data:{labels:[],datasets:[]},options:Object.assign({responsive:true,maintainAspectRatio:false,animation:{duration:200},plugins:{legend:{display:true,position:"bottom"}}},o)})}
+function forecast(r){const h=H0.map(a=>a.slice()),all=rowsFor(H0,2,31),f=r.m.fit(all,r.P),out=[];for(let d=32;d<=38;d++){let tot=0;for(let c=0;c<3;c++){const v=Math.max(0,f(mkRow(h,c,d)));h[c].push(v);tot+=v}out.push(tot)}return out}
+function draw(){
+ Chart.defaults.color=css("--mut");Chart.defaults.borderColor=css("--line");Chart.defaults.font.family="Manrope,system-ui,sans-serif";
+ const S=RES.sel,id=document.getElementById("ms").value,D=RES.find(r=>r.m.id===id),te=RES.te,tp=+document.getElementById("t").value;
+ document.getElementById("tv").textContent=tp;
+ const days=[...Array(30).keys()].map(i=>i+2),tot=days.map(d=>sum([0,1,2].map(c=>H0[c][d-1])));
+ const pd=days.map(d=>d<=T?null:sum(te.map((r,i)=>r.d===d?D.pr[i]:0)));
+ const dayErr=days.filter(d=>d>T).map(d=>pd[d-2]-tot[d-2]),rt=Math.sqrt(mean(dayErr.map(x=>x*x)));
+ const isB=["naive","ma7","mean"].includes(S.m.id);
+ document.getElementById("vd").innerHTML=`<b>Modelo seleccionado: ${S.m.name}.</b> ${isB?"Ninguno de los algoritmos supera a una referencia simple en validación cruzada: con un mes de datos, sofisticar el modelo no aporta.":`Es el mejor en validación cruzada y en la prueba reduce el error ${pct(Math.max(S.sk,0))} frente a la mejor referencia simple.`} ${S.mt.r2<.1?`Pero su R² en prueba es ${num(S.mt.r2,2)}: no explica la variación diaria mejor que el promedio, así que las predicciones diarias <b>no son confiables</b> y solo dan un orden de magnitud.`:"Su R² indica que explica una parte de la variación diaria."} Error medio en prueba: ${num(S.mt.mae,0)} por categoría y día (MAPE ${pct(S.mt.mape)}).`;
+ document.getElementById("kpis").innerHTML=[["Modelos evaluados",RES.length,"3 referencias y 5 algoritmos"],["MAE en prueba (seleccionado)",num(S.mt.mae,0),"MAPE "+pct(S.mt.mape)],["R² en prueba",num(S.mt.r2,2),S.mt.r2<.3?"explica poco de la variación":"explica una parte de la variación"],["Mejora frente a referencia",pct(S.sk),S.sk<.1?"no concluyente":"respecto a la mejor base"]].map(a=>`<div class="card kpi"><span>${a[0]}</span><b>${a[1]}</b><span>${a[2]}</span></div>`).join("");
+ document.getElementById("ds").innerHTML=`<li><b>Fuente:</b> 2.266 ventas del modelo, agregadas por día y categoría (Calzado, Accesorios, Ropa).</li><li><b>Observaciones:</b> 93 (31 días × 3 categorías); con rezagos se usan 90, desde el día 2.</li><li><b>Variable objetivo:</b> valor vendido (<code>total_venta</code>) por categoría y día.</li><li><b>División temporal:</b> entrenamiento hasta el día ${T} (${3*(T-1)} filas) y prueba del día ${T+1} al 31 (${te.length} filas). No se mezclan fechas para evitar “ver el futuro”.</li><li><b>Dato atípico:</b> el 6 de mayo duplica las ventas y se mantiene en el entrenamiento.</li>`;
+ document.getElementById("vr").innerHTML=`<li><b>Categoría</b> (siempre incluida).</li><li><b>Calendario</b> ${O.cal?"✔":"○"}: día de la semana y día del mes.</li><li><b>Historial</b> ${O.his?"✔":"○"}: ventas de ayer, media de los 3 y de los 7 días previos.</li><li><b>Hiperparámetros:</b> búsqueda en rejilla con validación cruzada temporal de 3 tramos, siempre entrenando con el pasado.</li><li><b>Pronóstico:</b> uno a un día; para junio, cada predicción alimenta la siguiente.</li><li><b>Sin información externa:</b> no hay precios, promociones ni feriados en el modelo.</li>`;
+ document.getElementById("tb").innerHTML="<tr><th>Modelo</th><th>Hiperparámetros elegidos</th><th>MAE CV</th><th>MAE prueba</th><th>RMSE</th><th>MAPE</th><th>R²</th><th>Mejora</th></tr>"+RES.map(r=>`<tr class="${r===S?"sel":""}"><td>${r.m.name}${r===S?" ★":""}</td><td>${hp(r.P)}</td><td>${num(r.cv,0)}</td><td>${num(r.mt.mae,0)}</td><td>${num(r.mt.rmse,0)}</td><td>${pct(r.mt.mape)}</td><td>${num(r.mt.r2,2)}</td><td>${pct(r.sk)}</td></tr>`).join("");
+ ch.c.data.labels=RES.map(r=>r.m.name);ch.c.data.datasets=[{label:"MAE validación cruzada",data:RES.map(r=>Math.round(r.cv)),backgroundColor:css("--c")},{label:"MAE prueba",data:RES.map(r=>Math.round(r.mt.mae)),backgroundColor:css("--b")}];
+ ch.p.data.labels=days;ch.p.data.datasets=[{label:"Real",data:tot,borderColor:css("--a"),backgroundColor:css("--a"),pointRadius:2,tension:.1},{label:"Predicción en prueba: "+D.m.name,data:pd,borderColor:css("--b"),backgroundColor:css("--b"),pointRadius:5,spanGaps:false,borderDash:[5,4]}];
+ document.getElementById("dn").textContent=`Error en el total diario de prueba (RMSE): ${num(rt,0)}. Los días ${T+1} a 31 son la prueba.`;
+ const fc=forecast(S),sd=Math.sqrt(mean(RES.te.length?(()=>{const dd=days.filter(d=>d>T).map(d=>sum(te.map((r,i)=>r.d===d?S.pr[i]:0))-tot[d-2]);return dd.map(x=>x*x)})():[0]));
+ ch.f.data.labels=["1 jun","2 jun","3 jun","4 jun","5 jun","6 jun","7 jun"];ch.f.data.datasets=[{label:"Límite superior (80%)",data:fc.map(v=>v+1.28*sd),borderColor:css("--mut"),borderDash:[4,4],pointRadius:0,fill:false},{label:"Pronóstico",data:fc,borderColor:css("--b"),backgroundColor:css("--b"),pointRadius:5},{label:"Límite inferior (80%)",data:fc.map(v=>Math.max(0,v-1.28*sd)),borderColor:css("--mut"),borderDash:[4,4],pointRadius:0,fill:"-2",backgroundColor:css("--mut")+"22"}];
+ Object.values(ch).forEach(c=>c.update());
+ const hi=RES.filter(r=>!["naive","ma7","mean"].includes(r.m.id)),bestA=hi.reduce((a,b)=>b.mt.mae<a.mt.mae?b:a),worst=RES.reduce((a,b)=>b.mt.mae>a.mt.mae?b:a);
+ document.getElementById("ins").innerHTML=[`El error de referencia (la mejor de las tres referencias simples) es ${num(RES.ref,0)} por categoría y día; el mejor algoritmo es ${bestA.m.name} con ${num(bestA.mt.mae,0)} (${bestA.sk>=0?"mejora":"empeora"} ${pct(Math.abs(bestA.sk))}).`,`El peor modelo en prueba es ${worst.m.name} (MAE ${num(worst.mt.mae,0)}). ${S.m.id===worst.m.id?"":"El modelo seleccionado, elegido solo con datos de entrenamiento, no coincide necesariamente con el mejor de la prueba: eso es lo esperable con tan pocos datos."}`,`El pronóstico para el 1 al 7 de junio suma ${num(sum(fc),0)} (promedio de ${num(mean(fc),0)} por día), con un margen de unos ±${num(1.28*sd,0)} diarios; en mayo el promedio fue ${num(mean(tot),0)}.`,`Las ventas diarias no muestran tendencia ni estacionalidad fuerte en un mes, por lo que el historial reciente es casi toda la información disponible.`].map(x=>`<li>${x}</li>`).join("");
+ document.getElementById("rec").innerHTML=[`Usar ${S.m.name} solo como referencia operativa, con el intervalo y no con la cifra puntual: ${S.mt.r2<.1?`su R² en prueba es ${num(S.mt.r2,2)}, es decir, explica poco de la variación diaria`:"mejora a la regla simple"}.`,"Acumular al menos 12 meses de ventas antes de confiar en un modelo más complejo: con 31 días no se puede medir estacionalidad ni el efecto de promociones.","Incorporar información que explique las ventas y hoy no está en el modelo: precios, campañas, feriados e inventario.","Resolver antes los problemas de datos pendientes: las 153 fechas de entrega anteriores a la venta y el día 6 (posible carga duplicada), que distorsionan el aprendizaje.","Reentrenar cada mes y comparar siempre contra la referencia simple; si no la supera con claridad, mantener la referencia."].map(x=>`<li>${x}</li>`).join("");
+}
+function init(){ch.c=mk("cCmp","bar",{indexAxis:"y"});ch.p=mk("cPred","line",{scales:{x:{title:{display:true,text:"Día de mayo"}}}});ch.f=mk("cFc","line",{plugins:{legend:{display:true,position:"bottom"}}})}
+["t","fc","fh"].forEach(i=>document.getElementById(i).addEventListener("input",run));
+document.getElementById("ms").addEventListener("change",()=>RES&&draw());
+window.addEventListener("load",()=>{init();run()});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{if(RES)draw()});
+</script>
+</body>
+</html>
