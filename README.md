@@ -1,6 +1,6 @@
 # 📊 Dashboard de Análisis de Ventas y Rendimiento Comercial (Power BI)
 
-![Design preview for the Hotel booking confirmation page coding challenge](./preview.JPEG)
+![Design preview for the Hotel booking confirmation page coding challenge](./preview.JPG)
 
 Este repositorio contiene un reporte interactivo desarrollado en **Microsoft Power BI**, diseñado para analizar el desempeño comercial global, la evolución diaria de ingresos y el rendimiento por sucursales y categorías de productos.
 
