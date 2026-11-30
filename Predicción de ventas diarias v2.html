@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Predicción de ventas diarias · modelo ventas</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#0b0f17;--sf:#111824;--sf2:#162030;--ink:#f1f5f9;--mut:#8b9bb4;--ln:#1e293b;--ln2:#273549;--pred:#3b82f6;--amb:#f59e0b;--mint:#10b981;--band:rgba(59,130,246,.22);--warn:#f59e0b;--bad:#ef4444;--good:#10b981;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:radial-gradient(ellipse 90% 45% at 50% -10%,rgba(59,130,246,.10),transparent 65%),var(--bg);color:var(--ink);font:400 15px/1.55 "Instrument Sans",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:1120px;margin:0 auto;padding:28px 20px 64px}
+h1{font:700 clamp(28px,4.2vw,40px)/1.15 "Instrument Sans",system-ui,sans-serif;letter-spacing:-0.025em;margin:0 0 8px;max-width:26ch;color:var(--ink)}
+h2{font:600 22px/1.25 "Instrument Sans",system-ui,sans-serif;letter-spacing:-0.015em;margin:40px 0 6px;color:var(--ink)}
+h2 small{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 7px;border-radius:999px;font:600 12px/1 "Instrument Sans",system-ui,sans-serif;color:var(--pred);background:rgba(59,130,246,.14);border:1px solid rgba(59,130,246,.28);margin-right:10px;vertical-align:middle}
+p{max-width:74ch;margin:6px 0;color:var(--ink)}.mut{color:var(--mut);font-size:13.5px}
+.lede{font-size:15.5px;color:var(--mut);max-width:70ch;margin:0 0 18px}
+.lede b{color:var(--ink);font-weight:600}
+.ctl{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;margin:16px 0 14px;padding:12px 16px;background:var(--sf);border:1px solid var(--ln);border-radius:12px}
+.ctl label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--mut);font-weight:500}
+.ctl label b{color:var(--ink);font-weight:600}
+select,input[type=range]{font:500 13.5px/1.2 "Instrument Sans",sans-serif;color:var(--ink)}
+select{background:var(--sf2);border:1px solid var(--ln2);border-radius:999px;padding:8px 14px;max-width:100%;cursor:pointer}
+input[type=range]{accent-color:var(--pred);cursor:pointer}
+.chk{flex-direction:row!important;align-items:center;gap:8px!important;padding:7px 12px;border-radius:999px;background:var(--sf2);border:1px solid var(--ln2);color:var(--ink)!important;cursor:pointer}
+.box{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:16px;position:relative;transition:border-color .15s ease}
+.box:hover{border-color:var(--ln2)}
+svg{display:block;width:100%;height:auto}
+.leg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--mut);margin:10px 2px 0}
+.leg i{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+#tip{position:absolute;pointer-events:none;background:var(--sf2);color:var(--ink);border:1px solid var(--ln2);box-shadow:0 10px 25px rgba(0,0,0,.45);font-size:12.5px;padding:8px 11px;border-radius:8px;display:none;white-space:nowrap;z-index:2}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:14px;margin:16px 0}
+.kpis div{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:16px 18px;transition:border-color .15s ease}
+.kpis div:hover{border-color:var(--ln2)}
+.kpis b{display:block;font:700 30px/1.15 "Instrument Sans",system-ui,sans-serif;letter-spacing:-0.02em;color:var(--ink);font-variant-numeric:tabular-nums;margin-bottom:4px}
+.kpis span{display:block;font-size:12.5px;color:var(--mut)}
+.sc{overflow-x:auto;max-height:340px;overflow-y:auto;border:1px solid var(--ln);border-radius:12px;background:var(--sf)}
+table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 12px;text-align:right;border-bottom:1px solid var(--ln);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{position:sticky;top:0;background:var(--sf2);color:var(--mut);font-weight:600;font-size:12px;letter-spacing:.02em;z-index:1}
+tbody tr:hover td{background:rgba(255,255,255,.02)}
+tr.sel td{background:var(--band);color:var(--ink);font-weight:600}
+.row{display:grid;grid-template-columns:145px 1fr 90px;gap:12px;align-items:center;font-size:13.5px;margin:7px 0}
+.row .t{height:10px;background:var(--sf2);border-radius:999px;overflow:hidden;border:1px solid rgba(255,255,255,.03)}
+.row .t i{display:block;height:100%;background:var(--amb);border-radius:999px}
+.row .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.row .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--mut);font-weight:500}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start}
+.pos{color:var(--good)}.neg{color:var(--bad)}.warn{color:var(--warn)}
+ul.ins{padding-left:20px;max-width:80ch;background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:16px 20px 16px 36px;margin:12px 0}
+ul.ins li{margin:9px 0;color:var(--mut)}
+ul.ins li b{color:var(--ink)}
+.note{border-left:3px solid var(--amb);padding:10px 14px;margin:12px 0;background:var(--sf);border-radius:0 10px 10px 0;max-width:80ch;font-size:13.5px;color:var(--mut)}
+.note b{color:var(--ink)}
+code{font-size:12.5px;background:var(--sf2);color:#93c5fd;padding:2px 6px;border-radius:5px;border:1px solid var(--ln)}
+:focus-visible{outline:2px solid var(--pred);outline-offset:2px}
+</style></head><body><main>
+<header>
+<h1>Qué esperar de las ventas diarias en junio de 2024</h1>
+<p class="lede" id="verdict"></p>
+<div class="ctl">
+<label>Modelo<select id="md"></select></label>
+<label>Horizonte: <b id="hzv"></b> días<input id="hz" type="range" min="7" max="14" value="14"></label>
+<label class="chk"><input id="cl" type="checkbox" checked>Neutralizar días atípicos (1 y 6 de mayo)</label>
+</div>
+<div class="box" id="cw"><div id="tip"></div><svg id="main" role="img" aria-label="Ingreso diario real, predicho por validación y pronóstico futuro"></svg>
+<div class="leg"><span><i style="border-color:#f1f5f9"></i>Real</span><span><i style="border-color:#3b82f6;border-top-style:dashed"></i>Predicho en validación</span><span><i style="border-color:#3b82f6"></i>Pronóstico</span><span><i style="border-color:rgba(59,130,246,.35);border-top-width:9px"></i>Rango 80 %</span></div></div>
+<div class="kpis" id="kp"></div>
+</header>
+
+<h2><small>1</small>Objetivo y variable objetivo</h2>
+<p><b>Objetivo:</b> estimar el ingreso diario de las próximas dos semanas y entender qué lo mueve. <b>Variable objetivo:</b> ingreso diario, es decir la suma de <code>ventas[total_venta]</code> por <code>ventas[Fecha]</code>. Fuente: modelo “ventas” de Power BI Desktop, sin modificar el modelo ni crear medidas.</p>
+<div class="note"><b>Alcance de los datos.</b> El modelo contiene <b>2.266 ventas del 1 al 31 de mayo de 2024</b> (31 días). Con un solo mes no se puede medir estacionalidad mensual ni anual: el pronóstico es de corto plazo y debe leerse junto con su rango de error.</div>
+
+<h2><small>2</small>Datos históricos utilizados</h2>
+<p>Serie diaria construida con ventas unidas a clientes, productos y sucursales (relaciones existentes del modelo).</p>
+<div class="sc"><table id="hist"></table></div>
+
+<h2><small>3</small>Variables predictoras</h2>
+<p>Solo pueden predecir las variables que se conocen <i>antes</i> del día a pronosticar. Las demás explican el ingreso, pero no sirven para anticiparlo.</p>
+<div class="sc"><table id="vars"></table></div>
+<div class="note">Se excluyeron <code>Valor por producto</code> y <code>cantidad</code> como predictoras: <code>total_venta = cantidad × Valor por producto</code> en el 100 % de las filas, así que usarlas daría una precisión falsa (fuga de información).</div>
+
+<h2><small>4</small>Preparación y modelo aplicado</h2>
+<p><b>Preparación:</b> agregación diaria, neutralización opcional de 2 días atípicos (1 de mayo, jornada parcial con 50 ventas; 6 de mayo, 156 ventas, el doble de lo habitual) sustituyéndolos por la mediana, y codificación del fin de semana según el calendario real.</p>
+<p><b>Selección:</b> se comparan tres modelos con validación hacia adelante (para cada día desde el 11 de mayo se entrena solo con el pasado y se predice ese día). Se elige por defecto el de menor RMSE.</p>
+<div class="sc"><table id="cmp"></table></div>
+<p class="mut" id="mdesc"></p>
+
+<h2><small>5</small>Evaluación: valores reales frente a predichos</h2>
+<div class="sc"><table id="bt"></table></div>
+
+<h2><small>6</small>Predicciones y tendencias futuras</h2>
+<div class="grid2"><div class="sc"><table id="fc"></table></div><div class="box" id="proj"></div></div>
+<p class="mut">Las proyecciones por segmento reparten el pronóstico total según la participación observada en mayo; no son modelos separados por segmento.</p>
+
+<h2><small>7</small>Dónde se concentran las ventas</h2>
+<div class="grid2"><div class="box"><h3 style="font-size:15px;margin:0 0 10px;color:#f1f5f9">Países del cliente</h3><div id="pais"></div></div><div class="box"><h3 style="font-size:15px;margin:0 0 10px;color:#f1f5f9">Región de la sucursal</h3><div id="reg"></div><h3 style="font-size:15px;margin:18px 0 10px;color:#f1f5f9">Categoría y método de pago</h3><div id="cat"></div></div></div>
+
+<h2><small>8</small>Interpretación estratégica</h2>
+<ul class="ins" id="ins"></ul>
+</main>
+<script>
+const Y=[5957.5,10120,10062.25,10120,9091.25,18151.5,9376,9075.75,6600.25,7171.25,9391.5,8745,10079.25,11386.5,7524,8348.75,12218.5,7489.25,11754.25,9316,7985,7985,11059.75,7768.75,9602.5,7495.75,9693,8513.25,11128.75,6572.25,9772.75],
+TX=[50,80,86,80,78,156,80,78,58,60,80,75,88,86,56,60,85,56,85,70,60,60,80,57,69,55,68,61,85,50,74],
+UN=[92,152,157,152,141,282,146,141,104,110,146,137,157,160,105,111,170,107,167,140,120,120,157,111,136,107,136,121,169,99,147],
+CL=[45,33,37,33,33,33,33,33,33,33,33,33,79,16,7,42,57,50,70,63,47,51,65,49,57,45,58,53,66,46,62],
+PR=[50,77,80,77,75,128,71,68,50,53,67,64,76,80,53,56,72,53,74,68,50,57,66,48,59,47,53,53,69,48,64],
+SU=[28,34,27,35,35,35,35,35,35,35,35,35,50,19,8,41,43,39,43,47,42,44,47,43,46,42,45,47,45,44,46],
+PAIS=[["España",36458.25],["Francia",28265.5],["Brasil",25133.75],["México",23644],["Estados Unidos",21447.5],["Alemania",19166.75],["Italia",18137],["Argentina",17506],["Reino Unido",15641.75],["Chequia",12273.25],["Australia",11869.75],["Colombia",11062.5]],
+REG=[["América",118606.5],["Asia",64857.25],["Europa",62942.25],["Oceanía",24260.5],["África",18889]],
+CAT=[["Ropa",98149.5],["Accesorios",97813.5],["Calzado",93592.5]],PAGO=[["Efectivo",151358.5],["Tarjeta",138197]],
+TOTAL=289555.5,LAM=.5,$=id=>document.getElementById(id);
+const fm=v=>"$"+Math.round(v).toLocaleString("es-CO"),pc=v=>v.toFixed(1).replace(".",",")+" %",mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
+const MES=["ene","feb","mar","abr","may","jun","jul"],DS=["dom","lun","mar","mié","jue","vie","sáb"];
+const dt=i=>new Date(Date.UTC(2024,4,1+i)),lab=i=>dt(i).getUTCDate()+" "+MES[dt(i).getUTCMonth()],wk=i=>[0,6].includes(dt(i).getUTCDay())?1:0;
+function corr(a,b){const ma=mean(a),mb=mean(b);let s=0,x=0,z=0;a.forEach((v,i)=>{s+=(v-ma)*(b[i]-mb);x+=(v-ma)**2;z+=(b[i]-mb)**2});return s/Math.sqrt(x*z)}
+function clean(on){if(!on)return Y.slice();const ex=[0,5],s=Y.filter((_,i)=>!ex.includes(i)).sort((a,b)=>a-b),med=s[s.length>>1];return Y.map((v,i)=>ex.includes(i)?med:v)}
+function ma7(h,H){const b=h.slice(),o=[];for(let k=0;k<H;k++){const m=mean(b.slice(-7));b.push(m);o.push(m)}return o}
+function holt(h,H){let best=null;for(let a=.1;a<.95;a+=.1)for(let b=.05;b<.55;b+=.05){let l=h[0],t=h[1]-h[0],e=0;for(let i=1;i<h.length;i++){const p=l+t;e+=(h[i]-p)**2;const nl=a*h[i]+(1-a)*p;t=b*(nl-l)+(1-b)*t;l=nl}if(!best||e<best.e)best={e,l,t}}
+const o=[];let s=0;for(let k=1;k<=H;k++){s+=Math.pow(.85,k);o.push(best.l+best.t*s)}return o}
+const ft=(g,t,m)=>[1,t/40,wk(t),(g[t-1]-m)/m];
+function solve(A,b){const n=b.length;for(let i=0;i<n;i++){let p=i;for(let r=i+1;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[p][i]))p=r;[A[i],A[p]]=[A[p],A[i]];[b[i],b[p]]=[b[p],b[i]];for(let r=i+1;r<n;r++){const f=A[r][i]/A[i][i];for(let c=i;c<n;c++)A[r][c]-=f*A[i][c];b[r]-=f*b[i]}}
+const w=Array(n).fill(0);for(let i=n-1;i>=0;i--){let s=b[i];for(let c=i+1;c<n;c++)s-=A[i][c]*w[c];w[i]=s/A[i][i]}return w}
+let W=[];
+function ridge(h,H){const m=mean(h),X=[],z=[];for(let t=1;t<h.length;t++){X.push(ft(h,t,m));z.push(h[t]/m)}const p=4;
+const A=[...Array(p)].map((_,i)=>[...Array(p)].map((_,j)=>X.reduce((s,r)=>s+r[i]*r[j],0)+(i&&i===j?LAM:0))),b=[...Array(p)].map((_,i)=>X.reduce((s,r,k)=>s+r[i]*z[k],0));
+W=solve(A,b);const g=h.slice(),o=[];for(let k=0;k<H;k++){const t=g.length,v=ft(g,t,m).reduce((s,x,i)=>s+x*W[i],0)*m;g.push(v);o.push(v)}return o}
+const M={ma:{n:"Media móvil de 7 días (referencia)",f:ma7,d:"Predice el promedio de los últimos 7 días. Es la vara mínima que cualquier modelo debe superar."},
+holt:{n:"Suavizamiento exponencial de Holt",f:holt,d:"Estima nivel y tendencia con pesos que decrecen hacia el pasado; la tendencia se amortigua para no extrapolar de más."},
+rg:{n:"Regresión ridge (tendencia, fin de semana, día anterior)",f:ridge,d:"Regresión lineal regularizada con tres predictoras conocidas de antemano. La regularización evita sobreajustar con solo 31 días."}};
+function backtest(f,y){const P=[];for(let i=10;i<y.length;i++)P.push(f(y.slice(0,i),1)[0]);return P}
+function metrics(P,y){const A=y.slice(10),e=A.map((v,i)=>v-P[i]),ma=mean(A),sse=e.reduce((s,v)=>s+v*v,0);return{mae:mean(e.map(Math.abs)),rmse:Math.sqrt(sse/e.length),mape:mean(e.map((v,i)=>Math.abs(v)/A[i]))*100,r2:1-sse/A.reduce((s,v)=>s+(v-ma)**2,0)}}
+$("md").innerHTML='<option value="auto">Automático (menor RMSE)</option>'+Object.keys(M).map(k=>`<option value="${k}">${M[k].n}</option>`).join("");
+function chart(o){const svg=$("main"),Wd=760,Hd=300,L=54,R=12,T=14,B=28,n=o.total,vals=[...o.act,...o.pred.filter(v=>v!=null),...o.hi,...o.lo];
+const mn=Math.max(0,Math.min(...vals)*.9),mx=Math.max(...vals)*1.05,X=i=>L+i*(Wd-L-R)/(n-1),Yy=v=>T+(1-(v-mn)/(mx-mn))*(Hd-T-B);let s="";
+for(let g=0;g<=4;g++){const v=mn+(mx-mn)*g/4;s+=`<line x1="${L}" x2="${Wd-R}" y1="${Yy(v)}" y2="${Yy(v)}" stroke="#1e293b"/><text x="${L-6}" y="${Yy(v)+4}" text-anchor="end" font-size="11" fill="#8b9bb4">${Math.round(v/1000)}k</text>`}
+for(let i=0;i<n;i+=5)s+=`<text x="${X(i)}" y="${Hd-8}" text-anchor="middle" font-size="11" fill="#8b9bb4">${lab(i)}</text>`;
+s+=`<rect x="${X(30.5)}" y="${T}" width="${X(n-1)-X(30.5)}" height="${Hd-T-B}" fill="rgba(59,130,246,.12)" opacity=".65"/>`;
+const bp=o.fx.map((_,k)=>`${X(31+k)},${Yy(o.hi[k])}`).concat(o.fx.map((_,k)=>`${X(31+o.fx.length-1-k)},${Yy(o.lo[o.fx.length-1-k])}`)).join(" ");
+s+=`<polygon points="${bp}" fill="rgba(59,130,246,.22)"/>`;
+const pl=(a,st)=>`<polyline fill="none" ${st} points="${a.join(" ")}"/>`;
+s+=pl(o.pred.map((v,i)=>v==null?null:`${X(i)},${Yy(v)}`).filter(Boolean),'stroke="#3b82f6" stroke-width="2" stroke-dasharray="5 4"');
+s+=pl([`${X(30)},${Yy(o.act[30])}`,...o.fx.map((v,k)=>`${X(31+k)},${Yy(v)}`)],'stroke="#3b82f6" stroke-width="2.5"');
+s+=pl(o.act.map((v,i)=>`${X(i)},${Yy(v)}`),'stroke="#f1f5f9" stroke-width="2"');
+s+=o.act.map((v,i)=>`<circle cx="${X(i)}" cy="${Yy(v)}" r="2.6" fill="#f1f5f9"/>`).join("");
+s+=`<text x="${X(31)+4}" y="${T+12}" font-size="11" fill="#60a5fa">futuro</text><line id="cur" y1="${T}" y2="${Hd-B}" stroke="#8b9bb4" stroke-dasharray="2 3" style="display:none"/>`;
+svg.setAttribute("viewBox",`0 0 ${Wd} ${Hd}`);svg.innerHTML=s;const tip=$("tip"),cur=$("cur");
+svg.onpointermove=e=>{const r=svg.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*Wd,i=Math.max(0,Math.min(n-1,Math.round((px-L)*(n-1)/(Wd-L-R))));
+let t=`<b>${lab(i)}</b> (${DS[dt(i).getUTCDay()]})`;if(i<31)t+=`<br>Real: ${fm(Y[i])}`+(o.pred[i]!=null?`<br>Predicho: ${fm(o.pred[i])}`:"");else t+=`<br>Pronóstico: ${fm(o.fx[i-31])}<br>Rango: ${fm(o.lo[i-31])} – ${fm(o.hi[i-31])}`;
+tip.innerHTML=t;tip.style.display="block";const cx=X(i)/Wd*r.width;tip.style.left=Math.min(cx+12,r.width-150)+"px";tip.style.top="20px";cur.setAttribute("x1",X(i));cur.setAttribute("x2",X(i));cur.style.display="block"};
+svg.onpointerleave=()=>{tip.style.display="none";cur.style.display="none"}}
+const bars=(id,rows,tot)=>{const mx=Math.max(...rows.map(r=>r[1]));$(id).innerHTML=rows.map(r=>`<div class="row"><span class="n">${r[0]}</span><span class="t"><i style="width:${r[1]/mx*100}%"></i></span><span class="v">${pc(r[1]/tot*100)}</span></div>`).join("")};
+function run(){const on=$("cl").checked,y=clean(on),H=+$("hz").value;$("hzv").textContent=H;
+const R={};for(const k in M){const P=backtest(M[k].f,y);R[k]={P,m:metrics(P,y)}}
+let key=$("md").value;if(key==="auto")key=Object.keys(R).sort((a,b)=>R[a].m.rmse-R[b].m.rmse)[0];
+const F=M[key].f(y,H),w=key==="rg"?W.slice():null,m=R[key].m,sd=m.rmse,lo=F.map((v,k)=>Math.max(0,v-1.28*sd*Math.sqrt(1+.1*k))),hi=F.map((v,k)=>v+1.28*sd*Math.sqrt(1+.1*k));
+const pred=[...Array(10).fill(null),...R[key].P];
+chart({total:31+H,act:y,pred,fx:F,lo,hi});
+const base=mean(y.slice(-14)),avg=mean(F),d=(avg/base-1)*100,conf=m.mape<8&&m.r2>0?"alta":m.mape<15&&m.r2>-.1?"media":"baja";
+$("verdict").innerHTML=`Se esperan unos <b>${fm(avg)} por día</b> en los próximos ${H} días (${fm(F.reduce((s,v)=>s+v,0))} en total), <b class="${d>=0?"pos":"neg"}">${d>=0?"+":""}${pc(d)}</b> frente a la segunda quincena de mayo. Confianza del modelo: <b>${conf}</b>.`;
+const gain=(1-m.rmse/R.ma.m.rmse)*100;
+$("kp").innerHTML=[[fm(m.mae),"Error medio absoluto"],[fm(m.rmse),"RMSE"],[pc(m.mape),"Error porcentual medio"],[m.r2.toFixed(2).replace(".",","),"R² en validación"],[(gain>=0?"+":"")+pc(gain),"Mejora frente a la referencia"]].map(a=>`<div><b>${a[0]}</b><span>${a[1]}</span></div>`).join("");
+$("cmp").innerHTML="<tr><th>Modelo</th><th>MAE</th><th>RMSE</th><th>MAPE</th><th>R²</th></tr>"+Object.keys(M).map(k=>`<tr class="${k===key?"sel":""}"><td>${M[k].n}</td><td>${fm(R[k].m.mae)}</td><td>${fm(R[k].m.rmse)}</td><td>${pc(R[k].m.mape)}</td><td>${R[k].m.r2.toFixed(2)}</td></tr>`).join("");
+$("mdesc").innerHTML=`<b>Modelo en uso:</b> ${M[key].n}. ${M[key].d}`+(w?` Coeficientes (escala normalizada): tendencia ${w[1].toFixed(2)}, fin de semana ${w[2].toFixed(2)}, día anterior ${w[3].toFixed(2)}.`:"");
+$("bt").innerHTML="<tr><th>Fecha</th><th>Real</th><th>Predicho</th><th>Error</th><th>Error %</th></tr>"+R[key].P.map((p,i)=>{const a=y[i+10],e=a-p;return`<tr><td>${lab(i+10)}</td><td>${fm(a)}</td><td>${fm(p)}</td><td class="${e>=0?"pos":"neg"}">${e>=0?"+":"−"}${fm(Math.abs(e))}</td><td>${pc(Math.abs(e)/a*100)}</td></tr>`}).join("");
+$("fc").innerHTML="<tr><th>Fecha</th><th>Pronóstico</th><th>Rango 80 %</th></tr>"+F.map((v,k)=>`<tr><td>${lab(31+k)} (${DS[dt(31+k).getUTCDay()]})</td><td>${fm(v)}</td><td>${fm(lo[k])} – ${fm(hi[k])}</td></tr>`).join("");
+const tot=F.reduce((s,v)=>s+v,0);$("proj").innerHTML=`<p style="margin-top:0"><b>Ingreso proyectado en ${H} días: ${fm(tot)}</b></p>`+[["Categoría",CAT],["Región",REG]].map(([t,r])=>`<h3 style="font-size:15px;margin:12px 0 6px;color:#8b9bb4">${t}</h3>`+r.map(x=>`<div class="row" style="grid-template-columns:115px 1fr"><span class="n">${x[0]}</span><span class="v" style="text-align:left;color:#f1f5f9">${fm(tot*x[1]/TOTAL)}</span></div>`).join("")).join("");
+const we=mean(y.filter((_,i)=>wk(i))),wd=mean(y.filter((_,i)=>!wk(i))),dw=(we/wd-1)*100;
+$("ins").innerHTML=[
+`<b>Tendencia.</b> ${Math.abs(d)<3?"El pronóstico es estable respecto a mayo: planifique inventario y personal con el nivel actual.":d>0?"El pronóstico supera el ritmo reciente: asegure inventario de los productos líderes antes de la demanda.":"El pronóstico queda por debajo del ritmo reciente: conviene activar promociones o campañas a clientes recurrentes."} Use el rango (${fm(Math.min(...lo))} a ${fm(Math.max(...hi))} por día) como margen operativo.`,
+`<b>Calendario.</b> Los fines de semana venden ${pc(Math.abs(dw))} ${dw>=0?"más":"menos"} por día que los días hábiles en mayo (${fm(we)} frente a ${fm(wd)}). Con solo cuatro fines de semana, trate esta diferencia como indicio, no como regla.`,
+`<b>Inventario en riesgo.</b> Al ritmo de mayo, Suéter de Cachemira (stock 31) cubre unos 12 días, Sombrero de Paja (40) unos 13, Gorra Deportiva (47) unos 19 y Pulsera de Plata (57) unos 20. Son los productos líderes en ingreso; reponer primero estos.`,
+`<b>Geografía.</b> América concentra el 41,0 % del ingreso; España, Francia y Brasil suman el 31,0 % por país del cliente y los cinco primeros países el 46,6 %. Dependencia moderada: vigile Europa y América como motores del pronóstico.`,
+`<b>Clientes.</b> 190 de 197 clientes compraron más de una vez y los 10 mayores aportan el 25,3 % del ingreso. Un programa de fidelización para recurrentes protege la base del pronóstico.`,
+`<b>Mezcla de producto y pago.</b> Ropa, Accesorios y Calzado aportan 33,9 %, 33,8 % y 32,3 %: sin dependencia de una categoría. El efectivo pesa 52,3 % y la tarjeta 47,7 %.`,
+`<b>Calidad de datos.</b> 153 ventas (6,8 %) tienen <code>fecha_entrega</code> anterior a la venta; los clientes activos por día fueron exactamente 33 del 2 al 12 de mayo (patrón de carga, no de comportamiento); y el 6 de mayo duplica el volumen. Corregirlo en origen mejoraría el modelo más que cualquier ajuste algorítmico.`,
+`<b>Siguiente paso.</b> Cargar al menos 12 meses de historia permitiría modelar estacionalidad, estimar por país y categoría de forma independiente y reducir el rango de error.`].map(t=>`<li>${t}</li>`).join("")}
+const vr=[["Ingreso diario","ventas.total_venta","Objetivo","—","—"],["Tendencia (día)","Calendario.Fecha","Predictora",corr(Y,Y.map((_,i)=>i)),"Holt, ridge"],["Fin de semana","Calendario.NroDiaSemana","Predictora",corr(Y,Y.map((_,i)=>wk(i))),"Ridge"],["Ingreso del día anterior","ventas (rezago 1)","Predictora",corr(Y.slice(1),Y.slice(0,-1)),"Ridge, Holt, media móvil"],["Transacciones","ventas.Id","Explicativa",corr(Y,TX),"No (mismo día)"],["Unidades","ventas.cantidad","Explicativa",corr(Y,UN),"No (mismo día)"],["Clientes activos","clientes.Id","Explicativa",corr(Y,CL),"No (mismo día)"],["Productos distintos","productos.Id","Explicativa",corr(Y,PR),"No (mismo día)"],["Sucursales activas","sucursales.Id","Explicativa",corr(Y,SU),"No (mismo día)"]];
+$("vars").innerHTML="<tr><th>Variable</th><th>Origen</th><th>Rol</th><th>Correlación con ingreso</th><th>Usada en</th></tr>"+vr.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${typeof r[3]==="number"?r[3].toFixed(2).replace(".",","):r[3]}</td><td>${r[4]}</td></tr>`).join("");
+$("hist").innerHTML="<tr><th>Fecha</th><th>Ventas</th><th>Unidades</th><th>Ingreso</th><th>Clientes</th><th>Productos</th><th>Sucursales</th></tr>"+Y.map((v,i)=>`<tr><td>${lab(i)} (${DS[dt(i).getUTCDay()]})</td><td>${TX[i]}</td><td>${UN[i]}</td><td>${fm(v)}</td><td>${CL[i]}</td><td>${PR[i]}</td><td>${SU[i]}</td></tr>`).join("");
+bars("pais",PAIS,TOTAL);bars("reg",REG,TOTAL);bars("cat",[...CAT,...PAGO],TOTAL);
+["md","hz","cl"].forEach(id=>$(id).addEventListener("input",run));
+try{run()}catch(e){$("verdict").textContent="No se pudo calcular el modelo: "+e.message}
+</script></body></html>

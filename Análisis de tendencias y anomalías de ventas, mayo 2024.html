@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Análisis de tendencias y anomalías de ventas, mayo 2024</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f1f3f7;--card:#fff;--ink:#1c2233;--mut:#5d667a;--line:#dce1ea;--c1:#2563a8;--c2:#d68a00;--c3:#1f9d8b;--c4:#8a55c4;--c5:#c2477a;--bad:#d03b3b;--ok:#1f9d8b;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1420;--card:#192032;--ink:#e9edf6;--mut:#9ba6bb;--line:#2b3550;--c1:#5ba7ee;--c2:#f2b134;--c3:#3cc4af;--c4:#b58af0;--c5:#ee7aa8;--bad:#ff7b72;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1420;--card:#192032;--ink:#e9edf6;--mut:#9ba6bb;--line:#2b3550;--c1:#5ba7ee;--c2:#f2b134;--c3:#3cc4af;--c4:#b58af0;--c5:#ee7aa8;--bad:#ff7b72;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
+main{max-width:1200px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:clamp(1.5rem,3.4vw,2.2rem);font-weight:800;margin:0 0 4px;letter-spacing:-.02em}
+h2{font-size:1rem;margin:0 0 2px;font-weight:700}
+.sub,.note,footer{color:var(--mut)}
+.sub{margin:0 0 16px}.note{font-size:.82rem;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.ctl{display:flex;flex-wrap:wrap;gap:18px;align-items:end;margin-bottom:12px}
+.ctl label{display:flex;flex-direction:column;font-size:.85rem;color:var(--mut);gap:4px}
+.ctl select,.ctl input[type=range]{font:inherit;color:var(--ink)}
+.ctl select{padding:6px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--card)}
+.ctl .chk{flex-direction:row;align-items:center;gap:8px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:12px}
+.kpi b{display:block;font-size:1.55rem;font-weight:800;letter-spacing:-.02em}
+.kpi span{color:var(--mut);font-size:.88rem}
+.bad{color:var(--bad)}.ok{color:var(--ok)}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:12px}
+.w8{grid-column:span 8}.w4{grid-column:span 4}.w6{grid-column:span 6}.w12{grid-column:span 12}
+@media(max-width:860px){.w8,.w4,.w6{grid-column:span 12}}
+.box{position:relative;height:270px}.box.t{height:430px}
+ul.ins,ol.rec{margin:0;padding-left:20px}
+ul.ins li,ol.rec li{margin:7px 0;max-width:85ch}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mut);font-weight:600}
+input:focus-visible,select:focus-visible{outline:3px solid var(--c1);outline-offset:2px}
+footer{font-size:.82rem;margin-top:16px}
+</style>
+</head>
+<body>
+<main>
+<h1>Tendencias, patrones y anomalías en las ventas</h1>
+<p class="sub">Mayo de 2024 · 2.266 ventas · datos del modelo ventas.pbix. Los umbrales y la métrica son ajustables.</p>
+<div class="card ctl" role="group" aria-label="Controles del análisis">
+<label>Métrica diaria<select id="met"><option value="v">Valor vendido</option><option value="n">Número de ventas</option><option value="u">Unidades</option><option value="t">Ticket promedio</option></select></label>
+<label>Media móvil: <span id="wv">7</span> días<input id="w" type="range" min="2" max="10" value="7"></label>
+<label>Umbral de anomalía (desviaciones): <span id="zv">2,0</span><input id="z" type="range" min="1.5" max="3.5" step="0.1" value="2"></label>
+<label class="chk"><input id="ex" type="checkbox" checked> Excluir anomalías de la tendencia</label>
+</div>
+<div class="kpis" id="kpis"></div>
+<div class="grid">
+<section class="card w12"><h2>Serie diaria, media móvil y tendencia</h2><p class="note">Los puntos rojos superan el umbral de anomalía.</p><div class="box t" style="height:300px"><canvas id="cSerie"></canvas></div></section>
+<section class="card w4"><h2>Patrón por día de la semana</h2><p class="note">Promedio de la métrica elegida, sin anomalías si la opción está activa.</p><div class="box"><canvas id="cSem"></canvas></div></section>
+<section class="card w8"><h2>Plazo de entrega real por día de venta</h2><p class="note">Línea: días promedio entre venta y entrega. Barras: entregas anteriores a la venta.</p><div class="box"><canvas id="cLag"></canvas></div></section>
+<section class="card w6"><h2>Distribución del plazo de entrega</h2><p class="note">Días entre venta y entrega; en rojo, entregas “antes” de vender.</p><div class="box"><canvas id="cHist"></canvas></div></section>
+<section class="card w6"><h2>Sucursales: ventas y ticket promedio</h2><p class="note">Cada punto es una sucursal; el borde rojo marca anomalías en valor vendido.</p><div class="box"><canvas id="cSuc"></canvas></div></section>
+<section class="card w6"><h2>Ventas por país del cliente</h2><p class="note">En rojo, países con ventas anómalas.</p><div class="box t"><canvas id="cPais"></canvas></div></section>
+<section class="card w6"><h2>Clientes principales</h2><p class="note">Valor comprado por los 10 clientes con más ventas.</p><div class="box"><canvas id="cCli"></canvas></div>
+<h2 style="margin-top:14px">Margen estimado y plazos de proveedores</h2><p class="note">Costo = promedio de lo que cobran los proveedores de cada producto.</p><div style="overflow-x:auto"><table id="tb"></table></div></section>
+<section class="card w12"><h2>Interpretación automática</h2><ul class="ins" id="ins"></ul></section>
+<section class="card w12"><h2>Decisiones sugeridas</h2><ol class="rec" id="rec"></ol></section>
+</div>
+<footer>Valores en la moneda del modelo. Los cálculos estadísticos usan desviación estándar poblacional y se recalculan en el navegador.</footer>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const V=[5957.5,10120,10062.25,10120,9091.25,18151.5,9376,9075.75,6600.25,7171.25,9391.5,8745,10079.25,11386.5,7524,8348.75,12218.5,7489.25,11754.25,9316,7985,7985,11059.75,7768.75,9602.5,7495.75,9693,8513.25,11128.75,6572.25,9772.75];
+const N=[50,80,86,80,78,156,80,78,58,60,80,75,88,86,56,60,85,56,85,70,60,60,80,57,69,55,68,61,85,50,74];
+const U=[92,152,157,152,141,282,146,141,104,110,146,137,157,160,105,111,170,107,167,140,120,120,157,111,136,107,136,121,169,99,147];
+const LAG=[11.36,10.85,10.34,8.95,8.99,9.49,9.95,9.99,10.05,9.9,9.95,9.85,11.1,8.4,10.25,10.42,10.96,9.52,8.65,10.61,10.5,10.5,5.2,4.53,4.12,4.75,5.5,5.64,6.79,6.5,6.82];
+const E=[0,0,0,0,0,0,0,0,0,0,0,0,0,3,2,0,1,2,8,0,0,0,20,17,21,13,14,12,16,10,14];
+const H=[6,13,10,5,27,55,37,23,48,77,74,73,115,177,141,110,141,186,169,133,164,172,132,83,41,22,17,11,4];
+const RG=["América","Europa","Asia","Oceanía","África"],RC=["--c1","--c2","--c3","--c4","--c5"];
+const S=[["Moda Central",0,5976.75,48],["Fashion Oeste",0,11196.75,70],["Chic Norte",0,7910,73],["Estilo Este",0,5511,55],["Trendy Sur",0,6303.75,50],["Glamour Centro",0,5707.75,45],["Vibrante Norte",0,6713.25,69],["Dinámica Sur",0,6408.75,43],["Chic Urbana Este",0,4262.5,33],["Estilo Vanguardista Oeste",0,5142,41],["Elegancia Norte",0,7206.25,43],["Estilo Urbano Sur",0,5574,42],["Moderna Dinámica Este",0,10499.25,63],["Chic Estilo Oeste",0,4385.25,30],["Elegancia Urbana Norte",0,5523.25,46],["Estilo Clásico Sur",0,6089,39],["Urbana Tradicional Este",0,6488.25,45],["Vanguardista Chic Oeste",0,7708.75,50],["Elegante Norte",1,7013,60],["Clásica Sur",1,4262,50],["Moderna Este",1,5393.5,35],["Vanguardista Oeste",1,8008.5,73],["Clásico Moderno Este",1,5169,43],["Moda Vanguardista Oeste",1,3865.75,46],["Fashion Chic Norte",1,4925.25,40],["Urbana Sofisticada Sur",1,3066.75,22],["Estilo Contemporáneo Norte",1,3264.25,29],["Clásica Moderna Sur",1,9197.5,68],["Fashion Exótica Este",1,3578,27],["Sofisticada Dinámica Oeste",1,5198.75,45],["Urbana Norte",2,4744.5,31],["Cosmopolita Sur",2,2965.25,27],["Exótica Este",2,7886,43],["Tradicional Oeste",2,8204.75,71],["Exótico Contemporáneo Este",2,5630.5,42],["Moderno Tradicional Oeste",2,5511.5,57],["Estilo Cosmopolita Norte",2,7972.25,43],["Chic Contemporáneo Sur",2,5840,41],["Exclusiva Urbana Norte",2,4922.75,54],["Original Chic Sur",2,4115.75,40],["Estilo Cosmopolita Este",2,1277,11],["Moderna Elegancia Oeste",2,5787,45],["Contemporánea Norte",3,8244.75,49],["Sofisticada Sur",3,5556.75,60],["Moda Sofisticada Este",3,7670,44],["Vanguardista Original Oeste",3,2789,17],["Exclusiva Este",4,2522.75,23],["Original Oeste",4,3908.5,45],["Estilo Exótico Norte",4,6288.5,49],["Cosmopolita Exclusiva Sur",4,6169.25,51]];
+const P=[["Argentina",17506,110],["Australia",11869.75,104],["Brasil",25133.75,179],["Canadá",8178.75,71],["Chile",674.75,7],["China",9663.25,62],["Colombia",11062.5,91],["Chequia",12273.25,77],["Egipto",607.75,4],["Francia",28265.5,194],["Alemania",19166.75,148],["Hong Kong",1034,9],["Irlanda",2004.75,16],["Italia",18137,130],["Japón",1617.25,12],["México",23644,192],["Polonia",3998.75,29],["Portugal",2504,19],["Rumania",685.25,8],["Rusia",7659.25,67],["Eslovaquia",599.75,4],["España",36458.25,300],["Suecia",9722,87],["Reino Unido",15641.75,154],["EE. UU.",21447.5,192]];
+const CL=[["Clara Rossi",10732.5,75],["Diego Ramírez",9176.5,50],["Alice Durand",8840.5,39],["Daniel Blanco",8321.25,71],["Maria Silva",8174.25,50],["Eva Novak",5715.5,30],["Oliver Smith",5613.5,54],["Mateo Ruiz",5026.75,31],["Emily Wang",4982,33],["Chloe Martin",6543.25,46]].sort((a,b)=>b[1]-a[1]);
+const CAT=[["Calzado",93592.5,1389,24038.11,7.78],["Accesorios",97813.5,1452,25143.65,7.43],["Ropa",98149.5,1459,25020.79,7.84]];
+const TOP20=113646.5,NCLI=197,TOTAL=289555.5,NV=2266;
+const WD=["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"],wd=i=>(i+2)%7;
+const sum=a=>a.reduce((x,y)=>x+y,0),mean=a=>sum(a)/a.length,sd=a=>{const m=mean(a);return Math.sqrt(mean(a.map(x=>(x-m)**2)))};
+const num=(n,d=0)=>n.toLocaleString("es-CO",{minimumFractionDigits:d,maximumFractionDigits:d}),pct=x=>num(x*100,1)+"%";
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const NM={v:"Valor vendido",n:"Número de ventas",u:"Unidades",t:"Ticket promedio"};
+function reg(y,keep){const p=y.map((v,i)=>[i,v]).filter((_,i)=>keep[i]),mx=mean(p.map(a=>a[0])),my=mean(p.map(a=>a[1]));
+ const sxy=sum(p.map(a=>(a[0]-mx)*(a[1]-my))),sxx=sum(p.map(a=>(a[0]-mx)**2)),b=sxy/sxx,a=my-b*mx;
+ const ssr=sum(p.map(q=>(q[1]-(a+b*q[0]))**2)),sst=sum(p.map(q=>(q[1]-my)**2));return{b,a,r2:1-ssr/sst}}
+function zs(arr,t){const m=mean(arr),s=sd(arr),z=arr.map(x=>(x-m)/s);return{m,s,z,an:z.map(x=>Math.abs(x)>t)}}
+let ch={};
+function mk(id,type,o){return new Chart(document.getElementById(id),{type,data:{labels:[],datasets:[]},options:Object.assign({responsive:true,maintainAspectRatio:false,animation:{duration:200},plugins:{legend:{display:false}}},o)})}
+function init(){
+ const bx=(t)=>({plugins:{legend:{display:false},tooltip:{callbacks:{label:t}}}});
+ ch.serie=mk("cSerie","line",{plugins:{legend:{display:true,position:"bottom"}},scales:{x:{title:{display:true,text:"Día de mayo"}}},interaction:{mode:"index",intersect:false}});
+ ch.sem=mk("cSem","bar",bx(c=>num(c.parsed.y,2)));
+ ch.lag=mk("cLag","bar",{plugins:{legend:{display:true,position:"bottom"}},scales:{y:{position:"left",title:{display:true,text:"Días promedio"}},y1:{position:"right",grid:{drawOnChartArea:false},title:{display:true,text:"Entregas anticipadas"}},x:{title:{display:true,text:"Día de venta"}}}});
+ ch.hist=mk("cHist","bar",Object.assign(bx(c=>num(c.parsed.y)+" ventas"),{scales:{x:{title:{display:true,text:"Días de venta a entrega"}}}}));
+ ch.suc=mk("cSuc","scatter",{plugins:{legend:{display:true,position:"bottom"},tooltip:{callbacks:{label:c=>c.raw.name+": "+num(c.raw.v,2)+" en "+c.raw.x+" ventas"}}},scales:{x:{title:{display:true,text:"Número de ventas"}},y:{title:{display:true,text:"Ticket promedio"}}}});
+ ch.pais=mk("cPais","bar",Object.assign(bx(c=>num(c.parsed.x,2)),{indexAxis:"y"}));
+ ch.cli=mk("cCli","bar",Object.assign(bx(c=>num(c.parsed.x,2)+" en "+CL[c.dataIndex][2]+" compras"),{indexAxis:"y"}));
+}
+function render(){
+ Chart.defaults.color=css("--mut");Chart.defaults.borderColor=css("--line");Chart.defaults.font.family="Manrope,system-ui,sans-serif";
+ const m=document.getElementById("met").value,w=+document.getElementById("w").value,t=+document.getElementById("z").value,ex=document.getElementById("ex").checked;
+ document.getElementById("wv").textContent=w;document.getElementById("zv").textContent=num(t,1);
+ const y=m==="v"?V:m==="n"?N:m==="u"?U:V.map((v,i)=>v/N[i]),dp=m==="t"?2:m==="v"?0:0;
+ const A=zs(y,t),keep=A.an.map(a=>!(ex&&a)),R=reg(y,keep),ma=y.map((_,i)=>mean(y.slice(Math.max(0,i-w+1),i+1))),tr=y.map((_,i)=>R.a+R.b*i);
+ const bad=css("--bad"),c1=css("--c1"),days=y.map((_,i)=>i+1);
+ ch.serie.data.labels=days;ch.serie.data.datasets=[{label:NM[m],data:y,borderColor:c1,backgroundColor:c1,pointBackgroundColor:A.an.map(a=>a?bad:c1),pointRadius:A.an.map(a=>a?7:3),borderWidth:2,tension:.15},{label:"Media móvil de "+w+" días",data:ma,borderColor:css("--c2"),pointRadius:0,borderWidth:2.5},{label:"Tendencia lineal",data:tr,borderColor:css("--mut"),borderDash:[6,5],pointRadius:0,borderWidth:2}];
+ const sw=WD.map((_,k)=>{const a=y.filter((_,i)=>wd(i)===k&&keep[i]);return mean(a.length?a:y.filter((_,i)=>wd(i)===k))});
+ ch.sem.data.labels=WD;ch.sem.data.datasets=[{data:sw,backgroundColor:sw.map(x=>x===Math.max(...sw)?css("--c3"):x===Math.min(...sw)?bad:c1)}];
+ ch.lag.data.labels=days;ch.lag.data.datasets=[{type:"line",label:"Plazo promedio (días)",data:LAG,borderColor:c1,backgroundColor:c1,yAxisID:"y",pointRadius:3,tension:.15},{label:"Entregas anticipadas",data:E,backgroundColor:bad,yAxisID:"y1"}];
+ ch.hist.data.labels=H.map((_,i)=>i-7);ch.hist.data.datasets=[{data:H,backgroundColor:H.map((_,i)=>i<7?bad:c1)}];
+ const SV=zs(S.map(s=>s[2]),t),sp=RG.map((r,k)=>({label:r,backgroundColor:css(RC[k]),borderColor:S.map((s,i)=>s[1]===k&&SV.an[i]?bad:css(RC[k])),borderWidth:S.map((s,i)=>s[1]===k&&SV.an[i]?3:1),pointRadius:6,data:S.map((s,i)=>({s,i})).filter(o=>o.s[1]===k).map(o=>({x:o.s[3],y:o.s[2]/o.s[3],v:o.s[2],name:o.s[0]}))}));
+ ch.suc.data.datasets=sp;
+ const PV=zs(P.map(p=>p[1]),t),po=P.map((p,i)=>[p,PV.an[i]]).sort((a,b)=>b[0][1]-a[0][1]);
+ ch.pais.data.labels=po.map(o=>o[0][0]);ch.pais.data.datasets=[{data:po.map(o=>o[0][1]),backgroundColor:po.map(o=>o[1]?bad:c1)}];
+ ch.cli.data.labels=CL.map(c=>c[0]);ch.cli.data.datasets=[{data:CL.map(c=>c[1]),backgroundColor:c1}];
+ Object.values(ch).forEach(c=>c.update());
+ const tot=sum(V),sl=R.b,rel=sl*30/mean(y.filter((_,i)=>keep[i])),dir=Math.abs(rel)<.1||R.r2<.1?"estable":rel>0?"creciente":"decreciente";
+ const anI=y.map((_,i)=>i).filter(i=>A.an[i]),mxI=y.indexOf(Math.max(...y));
+ document.getElementById("kpis").innerHTML=[["Tendencia ("+NM[m].toLowerCase()+")",dir,`${sl>=0?"+":""}${num(sl,2)} por día, R² ${num(R.r2,2)}`,""],["Promedio diario",num(mean(y),dp===0&&m!=="t"?0:2),"Desviación: "+num(sd(y),m==="t"?2:0),""],["Anomalías detectadas",anI.length,anI.length?"Días "+anI.map(i=>i+1).join(", "):"Ninguna con este umbral",anI.length?"bad":"ok"],["Día pico","Día "+(mxI+1),num(y[mxI],m==="t"?2:0)+" ("+num(y[mxI]/mean(y),1)+" veces el promedio)",""]].map(k=>`<div class="card kpi"><span>${k[0]}</span><b class="${k[3]}">${k[1]}</b><span>${k[2]}</span></div>`).join("");
+ document.getElementById("tb").innerHTML="<tr><th>Categoría</th><th>Margen bruto estimado</th><th>Costo / precio</th><th>Plazo proveedor</th></tr>"+CAT.map(c=>`<tr><td>${c[0]}</td><td>${pct(1-c[3]/c[1])}</td><td>${num(c[3]/c[1]*100,1)}%</td><td>${num(c[4],1)} días</td></tr>`).join("");
+ insights({m,y,A,R,anI,mxI,sw,t,SV,PV,dir,rel,tot});
+}
+function insights(o){
+ const L=[],Rc=[],{y,A,R,anI,sw,t,SV,PV}=o,f=(x)=>num(x,o.m==="t"?2:0);
+ L.push(`Tendencia ${o.dir} en ${NM[o.m].toLowerCase()}: ${R.b>=0?"+":""}${num(R.b,2)} por día (${num(o.rel*100,1)}% en el mes) con R² de ${num(R.r2,2)}; ${R.r2<.1?"el día a día no sigue una dirección clara":"hay una dirección moderada"}.`);
+ if(anI.length){L.push(`Anomalías (umbral ${num(t,1)} desviaciones): ${anI.map(i=>`día ${i+1} (${f(y[i])}, ${num(A.z[i],1)} desv.)`).join("; ")}. ${anI.includes(5)&&o.m!=="t"?`El día 6 duplica un día normal: 156 ventas frente a ${num(mean(N))} de promedio, señal de una campaña, un cierre masivo o una carga duplicada.`:""}`)}else L.push("No hay días anómalos con el umbral actual; baja el umbral para ver los más cercanos.");
+ const hi=sw.indexOf(Math.max(...sw)),lo=sw.indexOf(Math.min(...sw));L.push(`Patrón semanal: el mejor día es ${WD[hi]} (${f(sw[hi])}) y el más flojo ${WD[lo]} (${f(sw[lo])}), una diferencia de ${pct(sw[hi]/sw[lo]-1)}.`);
+ const e1=sum(E.slice(22)),l1=mean(LAG.slice(0,22)),l2=mean(LAG.slice(22));
+ L.push(`Entregas: ${num(sum(E))} ventas (${pct(sum(E)/NV)}) tienen entrega anterior a la venta y ${num(e1)} de ellas son de los días 23 a 31. El plazo medio cae de ${num(l1,1)} días (días 1 a 22) a ${num(l2,1)} (días 23 a 31): un cambio brusco que parece un problema de registro y no de operación.`);
+ const hs=S.filter((_,i)=>SV.an[i]&&S[i][2]>SV.m).map(s=>s[0]),ls=S.filter((_,i)=>SV.an[i]&&S[i][2]<SV.m).map(s=>s[0]);
+ L.push(`Sucursales: promedio de ${num(SV.m,0)} por sucursal. ${hs.length?"Sobresalen "+hs.join(" y ")+". ":""}${ls.length?"Por debajo de lo esperado: "+ls.join(" y ")+".":"Ninguna queda anormalmente baja con este umbral."}`);
+ const pg=P.filter((_,i)=>PV.an[i]).map(p=>p[0]),top3=sum([...P].sort((a,b)=>b[1]-a[1]).slice(0,3).map(p=>p[1]));
+ L.push(`Países: ${pg.length?pg.join(" y ")+(pg.length>1?" destacan":" destaca")+" por ventas anómalas. ":""}Los 3 países principales concentran ${pct(top3/TOTAL)} de las ventas y ${P.filter(p=>p[1]<1500).length} países venden menos de 1.500 cada uno.`);
+ L.push(`Clientes: los 20 mejores (10% de ${NCLI}) aportan ${pct(TOP20/TOTAL)} del valor; ${CL[0][0]} es el principal con ${num(CL[0][1],2)} en ${CL[0][2]} compras. Las ventas están bastante repartidas entre clientes recurrentes.`);
+ L.push(`Proveedores y margen: con el costo medio de proveedor, el margen bruto estimado ronda ${pct(1-CAT[0][3]/CAT[0][1])} en las tres categorías, y los plazos prometidos (7,4 a 7,8 días) son menores que los reales de los días 1 a 22 (${num(l1,1)} días).`);
+ document.getElementById("ins").innerHTML=L.map(x=>`<li>${x}</li>`).join("");
+ document.getElementById("rec").innerHTML=[`Auditar el registro de fechas de entrega desde el día 23: ${num(e1)} de los ${num(sum(E))} casos con entrega anterior a la venta están ahí y distorsionan cualquier análisis de plazos.`,`Verificar qué ocurrió el 6 de mayo (156 ventas): si fue una promoción, replicarla; si fue una carga duplicada, corregir el origen.`,`Revisar la sucursal de menor desempeño (${S.reduce((a,b)=>a[2]<b[2]?a:b)[0]}, ${num(Math.min(...S.map(s=>s[2])),0)} en ${S.reduce((a,b)=>a[2]<b[2]?a:b)[3]} ventas) y comparar sus prácticas con ${S.reduce((a,b)=>a[2]>b[2]?a:b)[0]}.`,`Negociar plazos con los proveedores: el tiempo real de entrega supera en unos ${num(l1-7.6,1)} días lo prometido.`,`Con ${pct(top3/TOTAL)} de las ventas en 3 países, evaluar el potencial de los mercados de menor venta antes de ampliar la oferta en ellos.`].map(x=>`<li>${x}</li>`).join("");
+}
+["met","w","z","ex"].forEach(id=>document.getElementById(id).addEventListener("input",render));
+window.addEventListener("load",()=>{init();render()});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{if(ch.serie)render()});
+</script>
+</body>
+</html>

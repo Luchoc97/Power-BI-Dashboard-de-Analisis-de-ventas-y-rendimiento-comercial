@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Entrenamiento y comparación de modelos de ventas</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#0b0f17;--sf:#111824;--sf2:#162030;--ink:#f1f5f9;--mut:#8b9bb4;--ln:#1e293b;--ln2:#273549;--pred:#3b82f6;--amb:#f59e0b;--mint:#10b981;--band:rgba(59,130,246,.16);--warn:#f59e0b;--bad:#ef4444;--good:#10b981;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:radial-gradient(ellipse 90% 45% at 50% -10%,rgba(59,130,246,.10),transparent 65%),var(--bg);color:var(--ink);font:400 15px/1.55 "Instrument Sans",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:1120px;margin:0 auto;padding:28px 20px 64px}
+h1{font:700 clamp(28px,4.2vw,40px)/1.15 "Instrument Sans",system-ui,sans-serif;letter-spacing:-0.025em;margin:0 0 8px;max-width:28ch;color:var(--ink)}
+h2{font:600 22px/1.25 "Instrument Sans",system-ui,sans-serif;letter-spacing:-0.015em;margin:40px 0 6px;color:var(--ink)}
+h2 small{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 7px;border-radius:999px;font:600 12px/1 "Instrument Sans",system-ui,sans-serif;color:var(--pred);background:rgba(59,130,246,.14);border:1px solid rgba(59,130,246,.28);margin-right:10px;vertical-align:middle}
+p{max-width:76ch;margin:6px 0;color:var(--ink)}.mut{color:var(--mut);font-size:13.5px}
+.lede{font-size:15.5px;color:var(--mut);max-width:70ch;margin:0 0 18px}
+.lede b{color:var(--ink);font-weight:600}
+.ctl{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;margin:16px 0 18px;padding:12px 16px;background:var(--sf);border:1px solid var(--ln);border-radius:12px}
+.ctl label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--mut);font-weight:500}
+.ctl label b{color:var(--ink);font-weight:600}
+.chk{flex-direction:row!important;align-items:center;gap:8px!important;padding:7px 12px;border-radius:999px;background:var(--sf2);border:1px solid var(--ln2);color:var(--ink)!important;cursor:pointer}
+input[type=range]{accent-color:var(--pred);cursor:pointer}
+input[type=number]{width:84px;font:500 13.5px/1.2 "Instrument Sans",sans-serif;background:var(--sf2);color:var(--ink);border:1px solid var(--ln2);border-radius:8px;padding:7px 10px}
+select{font:500 13.5px/1.2 "Instrument Sans",sans-serif;background:var(--sf2);color:var(--ink);border:1px solid var(--ln2);border-radius:999px;padding:8px 14px;max-width:100%;cursor:pointer}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:14px;margin:16px 0}
+.kpis div{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:16px 18px;transition:border-color .15s ease}
+.kpis div:hover{border-color:var(--ln2)}
+.kpis b{display:block;font:700 30px/1.15 "Instrument Sans",system-ui,sans-serif;letter-spacing:-0.02em;color:var(--ink);font-variant-numeric:tabular-nums;margin-bottom:4px}
+.kpis span{display:block;font-size:12.5px;color:var(--mut)}
+.sc{overflow:auto;max-height:340px;border:1px solid var(--ln);border-radius:12px;background:var(--sf)}
+table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 12px;text-align:right;border-bottom:1px solid var(--ln);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{position:sticky;top:0;background:var(--sf2);color:var(--mut);font-weight:600;font-size:12px;letter-spacing:.02em;z-index:1}
+tbody tr:hover td{background:rgba(255,255,255,.02)}
+tr.sel td{background:var(--band);color:var(--ink);font-weight:600}
+.row{display:grid;grid-template-columns:195px 1fr 86px;gap:12px;align-items:center;font-size:13.5px;margin:7px 0}
+.row .t{height:10px;background:var(--sf2);border-radius:999px;overflow:hidden;border:1px solid rgba(255,255,255,.03)}
+.row .t i{display:block;height:100%;background:var(--amb);border-radius:999px}
+.row .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.row .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--mut);font-weight:500}
+.row.s .t i{background:var(--pred)}
+.row.s .v{color:var(--ink);font-weight:600}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start}
+.box{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:16px}
+svg{display:block;width:100%;max-width:440px;height:auto;margin:auto}
+.note{border-left:3px solid var(--amb);padding:10px 14px;margin:12px 0;background:var(--sf);border-radius:0 10px 10px 0;max-width:82ch;font-size:13.5px;color:var(--mut)}
+.note b{color:var(--ink)}
+ul.ins{padding-left:20px;max-width:80ch;background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:16px 20px 16px 36px;margin:12px 0}
+ul.ins li{margin:9px 0;color:var(--mut)}
+ul.ins li b{color:var(--ink)}
+.pos{color:var(--good)}.neg{color:var(--bad)}
+code{font-size:12.5px;background:var(--sf2);color:#93c5fd;padding:2px 6px;border-radius:5px;border:1px solid var(--ln)}
+:focus-visible{outline:2px solid var(--pred);outline-offset:2px}
+</style></head><body><main>
+<header>
+<h1>Qué modelo predice mejor el ingreso diario por categoría</h1>
+<p class="lede" id="verdict"></p>
+<div class="ctl">
+<label>Días reservados para prueba: <b id="tdv"></b><input id="td" type="range" min="6" max="12" value="9"></label>
+<label>Semilla aleatoria<input id="sd" type="number" value="7" min="1" max="999"></label>
+<label class="chk"><input id="ex" type="checkbox" checked>Excluir del entrenamiento el 6 y 7 de mayo (día atípico y su efecto)</label>
+</div>
+<div class="kpis" id="kp"></div>
+</header>
+
+<h2><small>1</small>Problema predictivo</h2>
+<p><b>Pregunta:</b> ¿cuánto ingreso generará mañana cada categoría (Accesorios, Calzado, Ropa) usando solo información conocida de antemano? Es un problema de <b>regresión</b> sobre series de tiempo, y por eso la división entrenamiento/prueba es cronológica, nunca aleatoria.</p>
+
+<h2><small>2</small>Dataset utilizado</h2>
+<p>Origen: modelo “ventas” de Power BI Desktop (<code>ventas</code> unida a <code>productos</code> y <code>Calendario</code>), consultado solo con DAX de lectura. Cada observación es un día de mayo de 2024 en una categoría.</p>
+<div class="note"><b>Límite importante.</b> Son 2.266 ventas que resumen 93 observaciones día × categoría, de las que 84 son modelables (los primeros 3 días se usan para calcular rezagos). Es muy poco para aprendizaje automático: los resultados orientan, pero no son concluyentes.</div>
+<div class="sc"><table id="ds"></table></div>
+
+<h2><small>3</small>Variable objetivo y variables predictoras</h2>
+<p><b>Objetivo:</b> ingreso diario de la categoría (<code>SUM(total_venta)</code>). <b>Selección de variables:</b> solo se admiten las que existen antes del día a predecir. Se descartaron <code>cantidad</code>, <code>Valor por producto</code>, transacciones y clientes del mismo día, porque <code>total_venta = cantidad × valor</code> y usarlas sería fuga de información.</p>
+<div class="grid2"><div class="sc"><table id="vr"></table></div><div class="box"><p style="margin-top:0"><b>Importancia (bosque aleatorio)</b></p><div id="imp"></div></div></div>
+
+<h2><small>4</small>División de datos y configuración de entrenamiento</h2>
+<div class="sc"><table id="cfg"></table></div>
+
+<h2><small>5</small>Modelos evaluados y ajuste de hiperparámetros</h2>
+<p>Cada algoritmo prueba una rejilla de configuraciones con validación cruzada temporal de ventana creciente (3 pliegues dentro del bloque de entrenamiento). Gana la configuración con menor RMSE de validación.</p>
+<div class="sc"><table id="hp"></table></div>
+
+<h2><small>6</small>Métricas y comparación entre modelos</h2>
+<p>La selección se hace por RMSE de validación, no por el de prueba, para que el conjunto de prueba siga siendo una medición independiente.</p>
+<div class="sc"><table id="mt"></table></div>
+<div class="box" style="margin-top:14px"><p style="margin:0 0 8px"><b>RMSE en prueba</b> (menor es mejor)</p><div id="bars"></div></div>
+
+<h2><small>7</small>Modelo seleccionado: real frente a predicho</h2>
+<label class="mut" style="font-size:13px">Ver modelo <select id="vm"></select></label>
+<div class="grid2" style="margin-top:10px"><div class="box"><svg id="sc" viewBox="0 0 360 360" role="img" aria-label="Dispersión de ingreso real contra predicho en el conjunto de prueba"></svg></div><div class="sc"><table id="pt"></table></div></div>
+
+<h2><small>8</small>Recomendaciones finales</h2>
+<ul class="ins" id="ins"></ul>
+</main>
+<script>
+const DA=[1923.5,3410,3021,3707,3001,6204.25,2891,2621.25,3222.25,1163,4269.25,2611.5,3048.5,4500.25,2449.5,2317.5,3879.5,2236,3461.5,3436,2153.5,2631.25,4099.5,2633,3625,2892,3783,2688.75,4466.25,2219.25,3248.25],
+DC=[1462,3429,3679.25,3943.25,3113.5,5973.25,3293.25,3261.75,2000,2630.5,2500.5,3394,2921.25,3556,1567.5,2634.5,3740.5,2722,3689.5,2952.5,3027.75,2746.25,2444.25,2722,3016,2183.25,3297,3188.75,3196.25,1847,3460],
+DR=[2572,3281,3362,2469.75,2976.75,5974,3191.75,3192.75,1378,3377.75,2621.75,2739.5,4109.5,3330.25,3507,3396.75,4598.5,2531.25,4603.25,2927.5,2803.75,2607.5,4516,2413.75,2961.5,2420.5,2613,2635.75,3466.25,2506,3064.5],
+D=[DA,DC,DR],CN=["Accesorios","Calzado","Ropa"],FN=["día (tendencia)","fin de semana","día de la semana","categoría Accesorios","categoría Calzado","categoría Ropa","ingreso del día anterior","promedio de 3 días previos"],
+$=id=>document.getElementById(id),mean=a=>a.reduce((s,v)=>s+v,0)/a.length,fm=v=>"$"+Math.round(v).toLocaleString("es-CO"),pc=v=>v.toFixed(1).replace(".",",")+" %";
+const MES=["ene","feb","mar","abr","may","jun"],dt=i=>new Date(Date.UTC(2024,4,1+i)),lab=i=>dt(i).getUTCDate()+" "+MES[dt(i).getUTCMonth()],wk=i=>[0,6].includes(dt(i).getUTCDay())?1:0;
+const rows=[];for(let d=3;d<31;d++)for(let c=0;c<3;c++)rows.push({d,c,y:D[c][d],x:[d,wk(d),dt(d).getUTCDay(),+(c==0),+(c==1),+(c==2),D[c][d-1],mean(D[c].slice(d-3,d))]});
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function solve(A,b){const n=b.length;for(let i=0;i<n;i++){let p=i;for(let r=i+1;r<n;r++)if(Math.abs(A[r][i])>Math.abs(A[p][i]))p=r;[A[i],A[p]]=[A[p],A[i]];[b[i],b[p]]=[b[p],b[i]];for(let r=i+1;r<n;r++){const f=A[r][i]/A[i][i];for(let c=i;c<n;c++)A[r][c]-=f*A[i][c];b[r]-=f*b[i]}}
+const w=Array(n).fill(0);for(let i=n-1;i>=0;i--){let s=b[i];for(let c=i+1;c<n;c++)s-=A[i][c]*w[c];w[i]=s/A[i][i]}return w}
+function stats(X){const p=X[0].length,mu=[...Array(p)].map((_,j)=>mean(X.map(r=>r[j])));return{mu,sd:mu.map((m,j)=>Math.sqrt(mean(X.map(r=>(r[j]-m)**2)))||1)}}
+const nz=(r,s)=>r.map((v,j)=>(v-s.mu[j])/s.sd[j]);let IMP=null;
+function tree(X,y,idx,dep,ml,mt,R){const n=idx.length,m=mean(idx.map(i=>y[i]));if(dep===0||n<2*ml)return{v:m};
+let fs=[...Array(X[0].length).keys()];if(mt<fs.length){for(let i=fs.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[fs[i],fs[j]]=[fs[j],fs[i]]}fs=fs.slice(0,mt)}
+const tot=idx.reduce((s,i)=>s+(y[i]-m)**2,0);let best=null;
+for(const f of fs){const o=idx.slice().sort((a,b)=>X[a][f]-X[b][f]);let sl=0,sl2=0,st=0,st2=0;o.forEach(i=>{st+=y[i];st2+=y[i]**2});
+for(let k=0;k<n-1;k++){const i=o[k];sl+=y[i];sl2+=y[i]**2;if(X[o[k+1]][f]===X[i][f])continue;const nl=k+1,nr=n-nl;if(nl<ml||nr<ml)continue;
+const e=(sl2-sl*sl/nl)+((st2-sl2)-(st-sl)**2/nr);if(!best||e<best.e)best={e,f,t:(X[i][f]+X[o[k+1]][f])/2}}}
+if(!best)return{v:m};if(IMP)IMP[best.f]+=tot-best.e;
+return{f:best.f,t:best.t,v:m,l:tree(X,y,idx.filter(i=>X[i][best.f]<=best.t),dep-1,ml,mt,R),r:tree(X,y,idx.filter(i=>X[i][best.f]>best.t),dep-1,ml,mt,R)}}
+const tp=(nd,x)=>nd.l?tp(x[nd.f]<=nd.t?nd.l:nd.r,x):nd.v,all=X=>X.map((_,i)=>i);
+const grid=o=>Object.keys(o).reduce((a,k)=>a.flatMap(p=>o[k].map(v=>({...p,[k]:v}))),[{}]);let SEED=7;
+const ct=x=>x[3]?0:x[4]?1:2;
+const MODELS={
+base:{n:"Referencia: promedio por categoría",g:[{}],desc:"Sin hiperparámetros",fit:(X,y)=>{const s=[0,0,0],c=[0,0,0];X.forEach((r,i)=>{s[ct(r)]+=y[i];c[ct(r)]++});return x=>s[ct(x)]/c[ct(x)]}},
+ridge:{n:"Regresión ridge",g:grid({lam:[.01,.1,1,10,100]}),desc:"λ: 0,01 · 0,1 · 1 · 10 · 100",fit:(X,y,P)=>{const s=stats(X),Z=X.map(r=>[1,...nz(r,s)]),p=Z[0].length,A=[...Array(p)].map((_,i)=>[...Array(p)].map((_,j)=>Z.reduce((a,r)=>a+r[i]*r[j],0)+(i&&i===j?P.lam:0))),b=[...Array(p)].map((_,i)=>Z.reduce((a,r,k)=>a+r[i]*y[k],0)),w=solve(A,b);return x=>[1,...nz(x,s)].reduce((a,v,i)=>a+v*w[i],0)}},
+knn:{n:"k vecinos más cercanos",g:grid({k:[3,5,8,12]}),desc:"k: 3 · 5 · 8 · 12",fit:(X,y,P)=>{const s=stats(X),Z=X.map(r=>nz(r,s));return x=>{const q=nz(x,s);return mean(Z.map((r,i)=>({d:r.reduce((a,v,j)=>a+(v-q[j])**2,0),y:y[i]})).sort((a,b)=>a.d-b.d).slice(0,P.k).map(o=>o.y))}}},
+tree:{n:"Árbol de decisión",g:grid({dep:[2,3,4],ml:[3,5,8]}),desc:"profundidad: 2 · 3 · 4 — hoja mínima: 3 · 5 · 8",fit:(X,y,P)=>{const t=tree(X,y,all(X),P.dep,P.ml,X[0].length,rng(1));return x=>tp(t,x)}},
+rf:{n:"Bosque aleatorio",g:grid({n:[40,80],dep:[3,5]}),desc:"árboles: 40 · 80 — profundidad: 3 · 5",fit:(X,y,P)=>{const R=rng(SEED),T=[];for(let k=0;k<P.n;k++){const bi=[...Array(X.length)].map(()=>Math.floor(R()*X.length));T.push(tree(X,y,bi,P.dep,2,3,R))}return x=>mean(T.map(t=>tp(t,x)))}},
+gb:{n:"Gradient boosting",g:grid({n:[40,80],lr:[.05,.1],dep:[2,3]}),desc:"etapas: 40 · 80 — tasa: 0,05 · 0,1 — profundidad: 2 · 3",fit:(X,y,P)=>{const b=mean(y),T=[],r=y.map(v=>v-b);for(let k=0;k<P.n;k++){const t=tree(X,r,all(X),P.dep,2,X[0].length,rng(1));T.push(t);X.forEach((x,i)=>r[i]-=P.lr*tp(t,x))}return x=>b+P.lr*T.reduce((a,t)=>a+tp(t,x),0)}}};
+const rmse=(p,y)=>Math.sqrt(mean(p.map((v,i)=>(v-y[i])**2)));
+function met(p,y){const e=y.map((v,i)=>v-p[i]),m=mean(y),sse=e.reduce((s,v)=>s+v*v,0);return{mae:mean(e.map(Math.abs)),rmse:Math.sqrt(sse/e.length),mape:mean(e.map((v,i)=>Math.abs(v)/y[i]))*100,r2:1-sse/y.reduce((s,v)=>s+(v-m)**2,0)}}
+function cv(M,tr){const ds=[...new Set(tr.map(r=>r.d))].sort((a,b)=>a-b),n=ds.length,cut=[.5,.67,.84].map(f=>ds[Math.floor(f*n)]).concat([99]);let best=null;
+for(const P of M.g){const sc=[];for(let f=0;f<3;f++){const a=tr.filter(r=>r.d<cut[f]),v=tr.filter(r=>r.d>=cut[f]&&r.d<cut[f+1]);if(!v.length)continue;const m=M.fit(a.map(r=>r.x),a.map(r=>r.y),P);sc.push(rmse(v.map(r=>m(r.x)),v.map(r=>r.y)))}
+const s=mean(sc);if(!best||s<best.s)best={P,s}}return best}
+const ps=P=>Object.keys(P).length?Object.entries(P).map(([k,v])=>k+" = "+v).join(", "):"—";
+const bars=(id,rs,sel,mx)=>{$(id).innerHTML=rs.map(r=>`<div class="row ${sel&&r[0]===sel?"s":""}"><span class="n">${r[0]}</span><span class="t"><i style="width:${r[1]/mx*100}%"></i></span><span class="v">${r[2]}</span></div>`).join("")};
+let RES=null,BEST=null;
+function run(){const td=+$("td").value;$("tdv").textContent=td;SEED=+$("sd").value||7;const cutD=31-td;
+const tr=rows.filter(r=>r.d<cutD&&!($("ex").checked&&(r.d===5||r.d===6))),te=rows.filter(r=>r.d>=cutD),Xt=tr.map(r=>r.x),yt=tr.map(r=>r.y),yte=te.map(r=>r.y);
+RES={};for(const k in MODELS){const M=MODELS[k],b=cv(M,tr);if(k==="rf")IMP=Array(8).fill(0);const m=M.fit(Xt,yt,b.P),pt=te.map(r=>m(r.x)),ptr=tr.map(r=>m(r.x));RES[k]={P:b.P,cv:b.s,pred:pt,m:met(pt,yte),tr:rmse(ptr,yt)};if(k==="rf"){RES.imp=IMP;IMP=null}}
+const ks=Object.keys(MODELS);BEST=ks.sort((a,b)=>RES[a].cv-RES[b].cv)[0];const B=RES[BEST],bs=RES.base,gain=(1-B.m.rmse/bs.m.rmse)*100;
+$("verdict").innerHTML=`Con los datos de mayo, el mejor modelo por validación es <b>${MODELS[BEST].n}</b>: en la prueba se equivoca en promedio <b>${fm(B.m.mae)}</b> por categoría y día (${pc(B.m.mape)}), ${BEST==="base"?"y ningún algoritmo supera al promedio simple.":`<b class="${gain>=0?"pos":"neg"}">${gain>=0?"un "+pc(gain)+" mejor":"un "+pc(-gain)+" peor"}</b> que el promedio por categoría.`}`;
+$("kp").innerHTML=[[fm(B.m.mae),"Error medio absoluto"],[fm(B.m.rmse),"RMSE en prueba"],[pc(B.m.mape),"Error porcentual medio"],[B.m.r2.toFixed(2).replace(".",","),"R² en prueba"],[tr.length+" / "+te.length,"Filas entrenamiento / prueba"]].map(a=>`<div><b>${a[0]}</b><span>${a[1]}</span></div>`).join("");
+$("ds").innerHTML="<tr><th>Fecha</th><th>Categoría</th>"+FN.filter((_,i)=>![3,4,5].includes(i)).map(n=>`<th>${n}</th>`).join("")+"<th>Ingreso (objetivo)</th><th>Conjunto</th></tr>"+rows.map(r=>`<tr><td>${lab(r.d)}</td><td>${CN[r.c]}</td><td>${r.x[0]}</td><td>${r.x[1]?"sí":"no"}</td><td>${r.x[2]}</td><td>${fm(r.x[6])}</td><td>${fm(r.x[7])}</td><td>${fm(r.y)}</td><td>${r.d>=cutD?"prueba":($("ex").checked&&(r.d===5||r.d===6)?"excluida":"entrenamiento")}</td></tr>`).join("");
+const imp=RES.imp,tot=imp.reduce((a,b)=>a+b,0)||1,cr=x=>{const a=rows.map(r=>r.x[x]),m1=mean(a),m2=mean(rows.map(r=>r.y));return rows.reduce((s,r)=>s+(r.x[x]-m1)*(r.y-m2),0)/Math.sqrt(a.reduce((s,v)=>s+(v-m1)**2,0)*rows.reduce((s,r)=>s+(r.y-m2)**2,0))};
+$("vr").innerHTML="<tr><th>Predictora</th><th>Origen</th><th>Correlación</th></tr>"+FN.map((n,i)=>`<tr><td>${n}</td><td>${["Calendario.Fecha","Calendario.NroDiaSemana","Calendario.NroDiaSemana","productos.Categoría","productos.Categoría","productos.Categoría","ventas.total_venta (rezago 1)","ventas.total_venta (rezago 1 a 3)"][i]}</td><td>${cr(i).toFixed(2).replace(".",",")}</td></tr>`).join("");
+bars("imp",FN.map((n,i)=>[n,imp[i],pc(imp[i]/tot*100)]).sort((a,b)=>b[1]-a[1]),null,Math.max(...imp));
+$("cfg").innerHTML=[["Granularidad","Día × categoría (3 categorías)"],["Periodo","1 al 31 de mayo de 2024"],["Entrenamiento",`${tr.length} filas, hasta el ${lab(cutD-1)}`],["Prueba",`${te.length} filas, del ${lab(cutD)} al 31 may (${td} días)`],["Tipo de división","Cronológica, sin mezclar fechas"],["Validación cruzada","Ventana creciente, 3 pliegues, métrica RMSE"],["Preprocesamiento","Estandarización para ridge y k-NN; variables crudas para árboles"],["Semilla (bosque)",SEED]].map(r=>`<tr><td>${r[0]}</td><td style="text-align:left">${r[1]}</td></tr>`).join("");
+$("hp").innerHTML="<tr><th>Modelo</th><th>Rejilla probada</th><th>Mejor configuración</th><th>RMSE validación</th><th>RMSE entrenamiento</th></tr>"+ks.map(k=>`<tr class="${k===BEST?"sel":""}"><td>${MODELS[k].n}</td><td style="text-align:left">${MODELS[k].desc}</td><td style="text-align:left">${ps(RES[k].P)}</td><td>${fm(RES[k].cv)}</td><td>${fm(RES[k].tr)}</td></tr>`).join("");
+$("mt").innerHTML="<tr><th>Modelo</th><th>MAE</th><th>RMSE</th><th>MAPE</th><th>R²</th><th>Mejora vs referencia</th></tr>"+ks.map(k=>{const g=(1-RES[k].m.rmse/bs.m.rmse)*100;return`<tr class="${k===BEST?"sel":""}"><td>${MODELS[k].n}</td><td>${fm(RES[k].m.mae)}</td><td>${fm(RES[k].m.rmse)}</td><td>${pc(RES[k].m.mape)}</td><td>${RES[k].m.r2.toFixed(2).replace(".",",")}</td><td class="${g>=0?"pos":"neg"}">${k==="base"?"—":(g>=0?"+":"−")+pc(Math.abs(g))}</td></tr>`}).join("");
+const mx=Math.max(...ks.map(k=>RES[k].m.rmse));bars("bars",ks.map(k=>[MODELS[k].n,RES[k].m.rmse,fm(RES[k].m.rmse)]),MODELS[BEST].n,mx);
+const vs=$("vm");vs.innerHTML=ks.map(k=>`<option value="${k}" ${k===BEST?"selected":""}>${MODELS[k].n}${k===BEST?" (seleccionado)":""}</option>`).join("");draw(BEST,te);vs.onchange=()=>draw(vs.value,te);
+const gap=B.m.rmse/B.tr;
+$("ins").innerHTML=[`<b>Modelo a usar.</b> ${MODELS[BEST].n} (${ps(B.P)}). ${gain>=10?"Supera con claridad a la referencia; es razonable usarlo para planificar inventario y metas diarias por categoría.":"Su ventaja sobre el promedio por categoría es pequeña o nula: úselo como orientación y no para decisiones finas."}`,
+`<b>Confianza.</b> El error de ${pc(B.m.mape)} y un R² de ${B.m.r2.toFixed(2).replace(".",",")} indican que ${B.m.r2>.4?"el modelo captura una parte relevante de la variación diaria.":"la mayor parte de la variación diaria sigue sin explicarse con estas variables."} Comunique siempre el rango de error junto con la cifra.`,
+gap>1.5?`<b class="neg">Sobreajuste.</b> El error en prueba (${fm(B.m.rmse)}) es ${gap.toFixed(1).replace(".",",")} veces el de entrenamiento (${fm(B.tr)}). Con tan pocas filas conviene preferir modelos más simples.`:`<b>Estabilidad.</b> El error en prueba es cercano al de entrenamiento (${gap.toFixed(1).replace(".",",")} veces), sin señales fuertes de sobreajuste.`,
+`<b>Más historia.</b> Con 12 a 24 meses se podrían capturar estacionalidad, temporadas y campañas, y el rendimiento de los modelos de árboles mejoraría de forma notable.`,
+`<b>Más variables.</b> Incorporar precio promedio, stock, promociones, región de la sucursal y país del cliente a nivel de transacción. Las predictoras actuales son solo calendario y rezagos.`,
+`<b>Calidad de datos.</b> Corregir en origen las 153 ventas con entrega anterior a la venta y el 6 de mayo duplicado, que distorsiona el entrenamiento.`,
+`<b>Operación.</b> Reentrenar cada mes, vigilar el MAPE contra la referencia y reemplazar el modelo si deja de superarla.`].map(t=>`<li>${t}</li>`).join("")}
+function draw(k,te){const p=RES[k].pred,y=te.map(r=>r.y),mx=Math.max(...p,...y)*1.05,mn=Math.min(...p,...y)*.9,S=v=>40+(v-mn)/(mx-mn)*310,Yy=v=>320-(v-mn)/(mx-mn)*310;let s=`<line x1="${S(mn)}" y1="${Yy(mn)}" x2="${S(mx)}" y2="${Yy(mx)}" stroke="#64748b" stroke-dasharray="4 4"/>`;
+for(let g=0;g<=4;g++){const v=mn+(mx-mn)*g/4;s+=`<text x="36" y="${Yy(v)+4}" text-anchor="end" font-size="10" fill="#8b9bb4">${(v/1000).toFixed(1)}k</text><text x="${S(v)}" y="338" text-anchor="middle" font-size="10" fill="#8b9bb4">${(v/1000).toFixed(1)}k</text>`}
+s+=y.map((v,i)=>`<circle cx="${S(v)}" cy="${Yy(p[i])}" r="4.5" fill="#3b82f6" fill-opacity=".8"><title>${lab(te[i].d)} ${CN[te[i].c]}: real ${fm(v)}, predicho ${fm(p[i])}</title></circle>`).join("")+`<text x="195" y="354" text-anchor="middle" font-size="11" fill="#8b9bb4">Real</text><text x="12" y="165" font-size="11" fill="#8b9bb4" transform="rotate(-90 12 165)">Predicho</text>`;$("sc").innerHTML=s;
+$("pt").innerHTML="<tr><th>Fecha</th><th>Categoría</th><th>Real</th><th>Predicho</th><th>Error %</th></tr>"+te.map((r,i)=>`<tr><td>${lab(r.d)}</td><td>${CN[r.c]}</td><td>${fm(r.y)}</td><td>${fm(p[i])}</td><td>${pc(Math.abs(r.y-p[i])/r.y*100)}</td></tr>`).join("")}
+["td","sd","ex"].forEach(id=>$(id).addEventListener("input",run));
+try{run()}catch(e){$("verdict").textContent="No se pudo entrenar: "+e.message}
+</script></body></html>

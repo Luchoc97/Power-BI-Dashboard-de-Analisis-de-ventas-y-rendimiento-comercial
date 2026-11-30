@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Segmentación de clientes por clustering</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0e1624;
+  --card:#182334;
+  --ink:#f1f5fb;
+  --mut:#91a8c3;
+  --line:#2a3a50;
+  --k0:#4aa3df;
+  --k1:#f4b331;
+  --k2:#39c5b0;
+  --k3:#e4779a;
+  --k4:#7b9df2;
+  --k5:#b5c95b;
+  --bad:#ff7777;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;
+  line-height:1.5;
+}
+main{max-width:1240px;margin:0 auto;padding:24px 30px 48px}
+h1{
+  font-size:clamp(1.7rem,3.4vw,2.2rem);
+  font-weight:800;
+  margin:0 0 6px;
+  letter-spacing:-.035em;
+  color:#f5f7fb;
+}
+h2{font-size:1rem;margin:0 0 2px;font-weight:800;color:#f4f7fc}
+h3{font-size:1rem;margin:0 0 6px;font-weight:800;color:#f4f7fc}
+.sub,.note,footer{color:var(--mut)}
+.sub{margin:0 0 18px;font-size:.95rem}
+.note{font-size:.82rem;margin:0 0 10px}
+.card{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:16px;
+  box-shadow:none;
+}
+.ctl{
+  display:flex;
+  flex-wrap:wrap;
+  gap:18px;
+  align-items:end;
+  margin-bottom:14px;
+}
+.ctl label{
+  display:flex;
+  flex-direction:column;
+  font-size:.85rem;
+  color:var(--mut);
+  gap:6px;
+}
+.ctl .chk{flex-direction:row;align-items:center;gap:7px;color:var(--ink)}
+.ctl button{
+  font:inherit;
+  font-weight:700;
+  padding:9px 15px;
+  border-radius:22px;
+  border:1px solid #34465e;
+  background:#1b293c;
+  color:#f4f7fc;
+  cursor:pointer;
+  transition:background .18s ease,border-color .18s ease,transform .18s ease;
+}
+.ctl button:hover{background:#263951;border-color:#55708f}
+.ctl button:active{transform:translateY(1px)}
+.ctl button:focus-visible,input:focus-visible{
+  outline:3px solid var(--k0);
+  outline-offset:2px;
+}
+input[type="range"]{accent-color:var(--k0)}
+input[type="checkbox"]{accent-color:var(--k0)}
+.kpis{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+  gap:12px;
+  margin-bottom:16px;
+}
+.kpi b{
+  display:block;
+  font-size:1.55rem;
+  font-weight:800;
+  letter-spacing:-.025em;
+  color:#f4f7fc;
+  margin:2px 0 4px;
+}
+.kpi span{color:var(--mut);font-size:.88rem}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:12px}
+.w8{grid-column:span 8}.w4{grid-column:span 4}.w6{grid-column:span 6}.w12{grid-column:span 12}
+@media(max-width:860px){.w8,.w4,.w6{grid-column:span 12}}
+.box{position:relative;height:290px}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.seg .card{border-top:4px solid var(--c);padding-top:14px}
+.seg p{margin:6px 0;font-size:.9rem;color:#c5d2e2}
+.seg p b{color:#f4f7fc}
+table{width:100%;border-collapse:collapse;font-size:.88rem;color:#dce6f2}
+th,td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mut);font-weight:700;background:#1b293b}
+tbody tr:hover{background:#1d2b3e}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;background:var(--c)}
+ul{margin:0;padding-left:20px}
+li{margin:7px 0;max-width:85ch;color:#c5d2e2}
+li b{color:#f4f7fc}
+footer{font-size:.82rem;margin-top:18px}
+@media(max-width:600px){
+  main{padding:20px 14px 36px}
+  h1{font-size:1.65rem}
+  .card{padding:14px}
+  .box{height:260px}
+  .ctl{gap:12px}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Segmentación de clientes por comportamiento de compra</h1>
+<p class="sub">Clustering k-means sobre 197 clientes con compras en mayo de 2024. Cambia las variables o el número de grupos y todo se recalcula.</p>
+<div class="card ctl" role="group" aria-label="Controles del clustering">
+<label>Número de segmentos (k): <b id="kv">4</b><input id="k" type="range" min="2" max="7" value="4"></label>
+<div id="feats" style="display:flex;gap:14px;flex-wrap:wrap"></div>
+<button id="opt" type="button">Usar el mejor k entre 3 y 5</button>
+</div>
+<div class="kpis" id="kpis"></div>
+<div class="grid">
+<section class="card w8"><h2>Mapa de clientes por segmento</h2><p class="note">Cada punto es un cliente. Ejes en escala logarítmica.</p><div class="box"><canvas id="cSc"></canvas></div></section>
+<section class="card w4"><h2>Clientes frente a valor</h2><p class="note">Porcentaje de clientes y de ventas por segmento.</p><div class="box"><canvas id="cDist"></canvas></div></section>
+<section class="card w6"><h2>Perfil de cada segmento</h2><p class="note">Índice frente al promedio de todos los clientes (100 = promedio).</p><div class="box"><canvas id="cPerf"></canvas></div></section>
+<section class="card w6"><h2>Calidad del agrupamiento</h2><p class="note">Silueta (más alta es mejor) e inercia (codo) según k.</p><div class="box"><canvas id="cQ"></canvas></div></section>
+<section class="card w12"><h2>Características de los segmentos</h2><div style="overflow-x:auto"><table id="tb"></table></div></section>
+<section class="w12 seg" id="segs"></section>
+<section class="card w6"><h2>Variables y preparación</h2><ul id="vars"></ul></section>
+<section class="card w6"><h2>Método y límites</h2><ul>
+<li><b>Objetivo:</b> agrupar clientes con hábitos de compra parecidos para priorizar acciones comerciales.</li>
+<li><b>Unidad:</b> un cliente con al menos una compra (197 de 200; los otros 3 no compraron).</li>
+<li><b>Método:</b> k-means con inicialización k-means++, 12 reinicios y variables estandarizadas.</li>
+<li><b>Evaluación:</b> coeficiente de silueta (de -1 a 1) e inercia para cada k.</li>
+<li><b>Límites:</b> un solo mes de datos; la recencia solo distingue entre 0 y 19 días y no hay historial previo.</li></ul></section>
+<section class="card w12"><h2>Interpretación automática</h2><ul id="ins"></ul></section>
+</div>
+<footer>Valores en la moneda del modelo. El clustering se ejecuta en tu navegador con datos agregados por cliente del modelo ventas.pbix.</footer>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const RAW="2,315.75,21,0,US;5,639.75,29,0,FR;8,1026,29,1,ES;8,1165.25,30,2,IT;5,623,23,1,CZ;3,253.5,25,1,DE;8,921,30,0,MX;9,1670.25,31,2,FR;5,667.5,31,0,CZ;50,8174.25,29,2,BR;5,683.75,31,2,JP;9,1612.5,31,1,CN;26,1976.5,19,0,AU;6,1081.25,29,2,RU;12,1482.5,31,0,CA;6,1042.25,27,1,AR;7,738.5,31,1,CO;7,674.75,31,0,CL;9,1223.75,31,0,SE;4,284.75,24,1,PT;21,2564,28,1,GB;33,4686,30,0,BR;29,3532.25,31,2,ES;7,1107,30,2,PL;6,441,27,2,US;2,265.25,24,2,FR;9,1301.75,31,1,MX;8,1280.25,30,2,PT;9,1034,29,1,HK;5,531.75,30,2,DE;31,1899.25,31,2,GB;6,1041.25,31,1,ES;30,3655.75,30,1,IT;13,1479.25,31,2,CZ;5,706.25,29,2,CO;6,954,30,1,PL;50,9176.5,31,0,AR;7,933.5,30,1,JP;9,1203.5,29,1,AU;4,607.75,31,1,EG;4,532.5,31,1,PT;5,542.25,26,2,MX;6,597.25,30,2,CA;28,2547.5,26,0,RU;7,1203.25,30,2,US;5,554.25,30,1,BR;7,618,31,1,CO;3,396.75,29,1,DE;3,356,28,2,GB;8,1023.5,29,0,SE;5,872.25,31,1,FR;9,1540.25,31,0,BR;34,3320.5,31,0,SE;7,952.5,27,0,DE;9,1222.75,31,2,AR;39,8840.5,27,2,FR;32,4415.5,30,0,DE;4,521,31,1,ES;7,1124.75,31,2,US;8,685.25,30,1,RO;8,1013,28,0,SE;10,1401.75,29,2,BR;11,1370.25,30,1,MX;5,434.5,29,0,ES;3,409,31,0,GB;33,4982,29,2,CN;9,1052.25,27,2,FR;4,599.75,31,2,SK;30,3193,28,0,AU;3,471,23,2,BR;6,811.5,26,2,MX;10,1229,31,0,ES;10,1376.5,31,1,IE;9,1733,31,0,DE;4,612.25,30,1,AR;6,542.75,31,1,SE;75,10732.5,30,1,IT;32,2806.25,29,0,ES;9,1111.5,28,2,FR;4,366,28,2,US;8,909,31,1,BR;8,1398.75,28,1,CZ;7,1233.5,31,0,ES;10,1227,31,1,DE;5,434.75,30,0,FR;6,960,31,0,IT;10,984.5,31,0,AR;29,3418.25,31,2,RU;9,1382.75,25,2,US;5,671,30,1,CA;10,1244.75,31,0,AU;10,1265,29,0,PL;4,498.5,27,0,CO;6,723.25,30,2,MX;29,2245.25,29,1,GB;4,347,31,0,FR;3,437.75,24,1,BR;8,1209.75,27,2,US;26,2168,26,2,FR;4,448.5,29,0,SE;35,4020.75,30,1,ES;7,1026.25,31,1,BR;5,794.75,28,2,AU;8,933,29,2,DE;3,401,26,0,AR;5,788,29,0,MX;5,668.75,29,0,US;9,1392,31,0,ES;32,2972.75,29,1,CO;28,2690.75,27,1,GB;4,457,29,0,SE;71,8321.25,30,1,ES;8,888.5,29,1,MX;7,914.5,31,2,AR;4,612.25,30,0,RU;8,921.5,31,0,US;4,600.5,25,1,GB;7,827,27,1,SE;6,754.75,30,2,ES;6,848,29,2,BR;5,579.25,30,1,AU;30,3596,27,1,DE;25,4291.5,28,2,ES;7,1128,27,0,AR;5,804.25,28,0,US;9,1127,31,2,CA;5,501.75,31,0,CO;6,640.25,31,1,SE;30,4219,31,2,MX;6,791,31,2,IT;2,111,22,1,GB;4,601,26,1,FR;30,5715.5,29,1,CZ;8,844,27,2,US;3,528,23,1,ES;7,924,30,2,BR;3,406.5,31,2,PT;3,386.5,31,2,MX;8,974,30,2,GB;15,2110,29,2,AU;5,734.75,31,1,DE;8,986.5,29,2,FR;7,1129.5,28,1,US;1,131,20,0,AR;26,2156.25,31,0,ES;1,135.5,20,1,CZ;7,781.5,30,1,CA;5,608.5,29,2,CN;8,677.25,31,1,FR;7,818,28,1,US;4,532.5,30,2,BR;3,230,18,2,ES;5,994.25,30,1,GB;27,4685.5,31,0,MX;54,5613.5,28,1,US;9,1180,31,2,FR;5,416.25,29,2,DE;8,1384.5,30,0,CZ;7,694,29,1,MX;2,186.25,19,1,GB;3,512.75,30,2,AU;4,361,29,0,ES;21,1830.25,31,0,US;4,538.5,28,1,DE;7,1286.75,30,2,AR;27,2415,14,1,BR;12,1745.5,29,1,ES;28,2780,29,1,CA;7,1078.75,31,2,GB;1,75,13,2,CZ;4,703.75,23,1,MX;2,275.75,24,1,AR;4,568.5,30,0,DE;5,828.75,31,1,FR;5,832.5,27,1,IT;27,2169.25,26,0,MX;6,628.25,30,2,IE;15,2460.25,30,2,CN;11,1532.75,28,0,GB;6,794.25,31,0,CZ;7,838.5,31,2,MX;5,833.5,26,2,ES;6,1003,31,1,BR;4,330.75,18,1,AR;4,739.5,22,0,CA;6,596.25,29,1,US;1,225.75,27,1,SE;46,6543.25,12,0,FR;6,672.75,31,1,PL;1,255.25,13,1,AU;31,5026.75,25,2,CO;4,461.5,21,0,DE;1,210.75,31,1,BR;1,47.25,19,2,FR;19,2408.25,31,1,DE;29,2601,18,0,MX;28,2178.25,19,0,US";
+const CL=RAW.split(";").map(s=>{const a=s.split(",");return{n:+a[0],v:+a[1],r:+a[2],f:+a[3],p:a[4],d:31-+a[2]}});
+const CAT=["Calzado","Accesorios","Ropa"],PN={AR:"Argentina",AU:"Australia",BR:"Brasil",CA:"Canadá",CL:"Chile",CN:"China",CO:"Colombia",CZ:"Chequia",DE:"Alemania",EG:"Egipto",ES:"España",FR:"Francia",GB:"Reino Unido",HK:"Hong Kong",IE:"Irlanda",IT:"Italia",JP:"Japón",MX:"México",PL:"Polonia",PT:"Portugal",RO:"Rumania",RU:"Rusia",SE:"Suecia",SK:"Eslovaquia",US:"EE. UU."};
+const FE=[{k:"fr",t:"Frecuencia (compras, en logaritmo)",f:c=>Math.log(c.n),on:1},{k:"tk",t:"Ticket promedio por compra",f:c=>c.v/c.n,on:1},{k:"rc",t:"Recencia (días sin comprar, en logaritmo)",f:c=>Math.log1p(c.d),on:1},{k:"va",t:"Valor total (en logaritmo)",f:c=>Math.log(c.v),on:0}];
+const TKC=CL.map(c=>c.v/c.n),TKM=TKC.reduce((x,y)=>x+y,0)/TKC.length,TKS=Math.sqrt(TKC.reduce((s,x)=>s+(x-TKM)**2,0)/TKC.length),NCL=CL.length,TV=CL.reduce((s,c)=>s+c.v,0),sum=a=>a.reduce((x,y)=>x+y,0),mean=a=>sum(a)/a.length,sd=a=>{const m=mean(a);return Math.sqrt(mean(a.map(x=>(x-m)**2)))};
+const num=(n,d=0)=>n.toLocaleString("es-CO",{minimumFractionDigits:d,maximumFractionDigits:d}),pct=x=>num(x*100,1)+"%";
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const d2=(a,b)=>{let s=0;for(let i=0;i<a.length;i++)s+=(a[i]-b[i])**2;return s};
+function km(Z,k,r){const n=Z.length,C=[Z[Math.floor(r()*n)].slice()];
+ while(C.length<k){const D=Z.map(z=>Math.min(...C.map(c=>d2(z,c)))),T=sum(D);let u=r()*T,i=0;for(;i<n-1&&u>D[i];i++)u-=D[i];C.push(Z[i].slice())}
+ let L=new Array(n).fill(-1);
+ for(let it=0;it<60;it++){let ch=false;Z.forEach((z,i)=>{let b=0,bd=1e18;C.forEach((c,j)=>{const d=d2(z,c);if(d<bd){bd=d;b=j}});if(L[i]!==b){L[i]=b;ch=true}});
+  C.forEach((c,j)=>{const m=Z.filter((_,i)=>L[i]===j);if(m.length)C[j]=c.map((_,q)=>mean(m.map(z=>z[q])))});if(!ch)break}
+ return{L,I:sum(Z.map((z,i)=>d2(z,C[L[i]])))}}
+function sil(Z,L,k){const n=Z.length;let t=0;for(let i=0;i<n;i++){const S=new Array(k).fill(0),Q=new Array(k).fill(0);for(let j=0;j<n;j++)if(j!==i){const d=Math.sqrt(d2(Z[i],Z[j]));S[L[j]]+=d;Q[L[j]]++}
+ if(Q[L[i]]===0)continue;const a=S[L[i]]/Q[L[i]];let b=1e18;for(let c=0;c<k;c++)if(c!==L[i]&&Q[c])b=Math.min(b,S[c]/Q[c]);t+=(b-a)/Math.max(a,b)}return t/n}
+const NAMES={"Clientes estrella":"Premiar y retener: programa de fidelización y acceso anticipado a novedades. Ya compran con frecuencia, así que no hace falta descontarles de más.","Valiosos en riesgo":"Contactar de inmediato con una oferta personalizada de reactivación: aportan mucho valor pero llevan días sin comprar.","Poco activos y de bajo valor":"Usar campañas automatizadas de bajo costo; no destinar presupuesto alto a este grupo.","Ocasionales":"Incentivar la segunda compra con recomendaciones de su categoría preferida y paquetes de productos.","Enfriándose":"Enviar un recordatorio con una oferta limitada antes de que dejen de comprar.","Compradores de ticket alto":"Ofrecer productos premium y paquetes: gastan más en cada compra. Usar recordatorios para aumentar su frecuencia.","Habituales de buen valor":"Hacer venta cruzada y subir el ticket con productos complementarios.","Regulares":"Mantener la relación y probar ofertas para llevarlos al siguiente nivel."};
+let ch={},R=null;
+const selF=()=>FE.filter((f,i)=>document.getElementById("f"+i).checked);
+function fit(){const F=selF();if(!F.length)return null;const X=CL.map(c=>F.map(f=>f.f(c))),mu=F.map((_,j)=>mean(X.map(x=>x[j]))),sg=F.map((_,j)=>sd(X.map(x=>x[j]))||1),Z=X.map(x=>x.map((v,j)=>(v-mu[j])/sg[j])),res={};
+ for(let k=2;k<=7;k++){let best=null;for(let s=0;s<12;s++){const o=km(Z,k,rng(42+s*17));if(!best||o.I<best.I)best=o}res[k]={L:best.L,I:best.I,S:sil(Z,best.L,k)}}return{res,F}}
+function mk(id,type,o){return new Chart(document.getElementById(id),{type,data:{labels:[],datasets:[]},options:Object.assign({responsive:true,maintainAspectRatio:false,animation:{duration:200},plugins:{legend:{display:false}}},o)})}
+function init(){
+ document.getElementById("feats").innerHTML=FE.map((f,i)=>`<label class="chk"><input type="checkbox" id="f${i}" ${f.on?"checked":""}> ${f.t}</label>`).join("");
+ ch.sc=mk("cSc","scatter",{plugins:{legend:{display:true,position:"bottom"},tooltip:{callbacks:{label:c=>`${c.raw.x} compras, valor ${num(c.raw.y,2)} (${PN[c.raw.p]})`}}},scales:{x:{type:"logarithmic",title:{display:true,text:"Número de compras"}},y:{type:"logarithmic",title:{display:true,text:"Valor total comprado"}}}});
+ ch.dist=mk("cDist","bar",{plugins:{legend:{display:true,position:"bottom"}},scales:{y:{ticks:{callback:v=>v+"%"}}}});
+ ch.perf=mk("cPerf","bar",{plugins:{legend:{display:true,position:"bottom"}},scales:{y:{title:{display:true,text:"Índice (100 = promedio)"}}}});
+ ch.q=mk("cQ","line",{plugins:{legend:{display:true,position:"bottom"}},scales:{y:{title:{display:true,text:"Silueta"},min:0},y1:{position:"right",grid:{drawOnChartArea:false},title:{display:true,text:"Inercia"}},x:{title:{display:true,text:"Número de segmentos (k)"}}}});
+}
+function recompute(){R=fit();const k=document.getElementById("k");if(R){const b=bestK();k.value=b;}draw()}
+function bestK(){let b=3;for(let k=3;k<=5;k++)if(R.res[k].S>R.res[b].S)b=k;return b}
+function draw(){
+ Chart.defaults.color=css("--mut");Chart.defaults.borderColor=css("--line");Chart.defaults.font.family="Manrope,system-ui,sans-serif";
+ if(!R){document.getElementById("ins").innerHTML="<li>Selecciona al menos una variable para agrupar.</li>";return}
+ const k=+document.getElementById("k").value;document.getElementById("kv").textContent=k;
+ const {L,S}=R.res[k],mv=c=>mean(c.map(x=>x.v)),ids=[...Array(k).keys()].map(j=>CL.filter((_,i)=>L[i]===j)).filter(a=>a.length).sort((a,b)=>mv(b)-mv(a));
+ const lf=CL.map(c=>Math.log(c.n)),lv=CL.map(c=>Math.log(c.v)),dd=CL.map(c=>c.d),mf=mean(lf),sf=sd(lf),mvv=mean(lv),sv=sd(lv),md=mean(dd),sdd=sd(dd);
+ const O={n:mean(CL.map(c=>c.n)),v:TV/NCL,tk:TV/sum(CL.map(c=>c.n)),d:md};
+ const seg=ids.map((m,i)=>{const zf=(mean(m.map(c=>Math.log(c.n)))-mf)/sf,zv=(mean(m.map(c=>Math.log(c.v)))-mvv)/sv,zr=(mean(m.map(c=>c.d))-md)/sdd,hv=(zf+zv)/2,zt=(sum(m.map(c=>c.v))/sum(m.map(c=>c.n))-TKM)/TKS;
+  let nm=hv>.7&&zr<=.3?"Clientes estrella":hv>.7?"Valiosos en riesgo":zt>.6?"Compradores de ticket alto":hv<-.5&&zr>.4?"Poco activos y de bajo valor":hv<-.5?"Ocasionales":zr>.6?"Enfriándose":hv>.2?"Habituales de buen valor":"Regulares";
+  const cnt=a=>{const o={};a.forEach(x=>o[x]=(o[x]||0)+1);const e=Object.entries(o).sort((a,b)=>b[1]-a[1])[0];return e},cat=cnt(m.map(c=>c.f)),pa=cnt(m.map(c=>c.p));
+  return{m,nm,i,n:m.length,pc:m.length/NCL,sv:sum(m.map(c=>c.v)),mn:mean(m.map(c=>c.n)),mv:mv(m),tk:sum(m.map(c=>c.v))/sum(m.map(c=>c.n)),md:mean(m.map(c=>c.d)),cat:CAT[cat[0]],catp:cat[1]/m.length,pa:PN[pa[0]],pap:pa[1]/m.length,zr}});
+ const cu={};seg.forEach(s=>{cu[s.nm]=(cu[s.nm]||0)+1;if(cu[s.nm]>1)s.nm+=" "+String.fromCharCode(64+cu[s.nm])});
+ seg.forEach(s=>{s.col=css("--k"+s.i);s.base=Object.keys(NAMES).find(b=>s.nm.startsWith(b))});
+ const best=Math.max(...Object.keys(R.res).map(x=>R.res[x].S)),bk=+Object.keys(R.res).find(x=>R.res[x].S===best);
+ const q=S>.7?"estructura fuerte":S>.5?"estructura razonable":S>.25?"estructura débil: los grupos se solapan, sirven para priorizar acciones y no como categorías tajantes":"sin estructura clara: los clientes forman un continuo";
+ document.getElementById("kpis").innerHTML=[["Clientes agrupados",NCL,"de 200 (3 sin compras)"],["Segmentos",seg.length,"k elegido: "+k],["Silueta",num(S,2),q.split(":")[0]],["Segmento de mayor valor",pct(seg[0].sv/TV),"del valor en "+pct(seg[0].pc)+" de los clientes"]].map(a=>`<div class="card kpi"><span>${a[0]}</span><b>${a[1]}</b><span>${a[2]}</span></div>`).join("");
+ ch.sc.data.datasets=seg.map(s=>({label:s.nm,data:s.m.map(c=>({x:c.n,y:c.v,p:c.p})),backgroundColor:s.col+"cc",pointRadius:4}));
+ ch.dist.data.labels=seg.map(s=>s.nm);ch.dist.data.datasets=[{label:"% de clientes",data:seg.map(s=>+(s.pc*100).toFixed(1)),backgroundColor:css("--mut")},{label:"% del valor",data:seg.map(s=>+(s.sv/TV*100).toFixed(1)),backgroundColor:css("--k0")}];
+ ch.perf.data.labels=["Compras","Valor","Ticket","Días sin comprar"];ch.perf.data.datasets=seg.map(s=>({label:s.nm,backgroundColor:s.col,data:[s.mn/O.n,s.mv/O.v,s.tk/O.tk,s.md/O.d].map(x=>Math.round(x*100))}));
+ const ks=[2,3,4,5,6,7];ch.q.data.labels=ks;ch.q.data.datasets=[{label:"Silueta",data:ks.map(x=>R.res[x].S),borderColor:css("--k0"),backgroundColor:css("--k0"),pointRadius:ks.map(x=>x===k?8:4),yAxisID:"y"},{label:"Inercia",data:ks.map(x=>R.res[x].I),borderColor:css("--k1"),borderDash:[5,4],pointRadius:3,yAxisID:"y1"}];
+ Object.values(ch).forEach(c=>c.update());
+ document.getElementById("tb").innerHTML="<tr><th>Segmento</th><th>Clientes</th><th>% valor</th><th>Compras</th><th>Valor medio</th><th>Ticket</th><th>Días sin comprar</th><th>Categoría</th><th>País principal</th></tr>"+seg.map(s=>`<tr style="--c:${s.col}"><td><span class="dot"></span>${s.nm}</td><td>${s.n} (${pct(s.pc)})</td><td>${pct(s.sv/TV)}</td><td>${num(s.mn,1)}</td><td>${num(s.mv,0)}</td><td>${num(s.tk,1)}</td><td>${num(s.md,1)}</td><td>${CAT.indexOf(s.cat)>=0?s.cat:""} ${pct(s.catp)}</td><td>${s.pa} ${pct(s.pap)}</td></tr>`).join("");
+ document.getElementById("segs").innerHTML=seg.map(s=>`<div class="card" style="--c:${s.col}"><h3>${s.nm}</h3><p><b>${s.n} clientes</b> (${pct(s.pc)}) que aportan ${pct(s.sv/TV)} del valor. Compran ${num(s.mn,1)} veces en promedio, con un ticket de ${num(s.tk,1)}; llevan ${num(s.md,1)} días sin comprar.</p><p>Prefieren ${s.cat} y se concentran en ${s.pa}.</p><p><b>Recomendación:</b> ${NAMES[s.base]}</p></div>`).join("");
+ document.getElementById("vars").innerHTML=FE.map((f,i)=>`<li>${document.getElementById("f"+i).checked?"✔ Usada":"○ No usada"}: ${f.t}.</li>`).join("")+"<li>Todas se estandarizan (media 0, desviación 1) para que ninguna pese más por su escala; el logaritmo reduce el efecto de los clientes con 50 o más compras.</li><li>Valor total = frecuencia × ticket, por eso viene desactivada: duplicaría el peso de la frecuencia.</li><li>Solo para describir los segmentos (no entran al algoritmo): categoría preferida y país.</li>";
+ const tkS=[...seg].sort((a,b)=>a.tk-b.tk),tl=tkS[0],th=tkS[tkS.length-1],fS=[...seg].sort((a,b)=>a.mn-b.mn),fl=fS[0],fh=fS[fS.length-1];const top=seg[0],rk=seg.filter(s=>s.base==="Valiosos en riesgo"),low=seg[seg.length-1];
+ const L2=[`Con k = ${k} la silueta es ${num(S,2)}: ${q}. ${bk!==k?`El mejor valor entre k = 2 y 7 es ${num(best,2)} con k = ${bk}${bk>5?", pero con tantos segmentos cada grupo sería demasiado pequeño para actuar":""}.`:"Es además el mejor valor entre k = 2 y 7."}`,
+ `El segmento “${top.nm}” reúne ${pct(top.pc)} de los clientes pero ${pct(top.sv/TV)} del valor; el segmento “${low.nm}” tiene ${pct(low.pc)} de los clientes y solo ${pct(low.sv/TV)} del valor.`,
+ rk.length?`Hay ${rk.reduce((a,s)=>a+s.n,0)} clientes valiosos que llevan más días sin comprar que el resto: son la prioridad de reactivación.`:`Ningún segmento combina alto valor con inactividad en este agrupamiento; el riesgo de abandono se concentra en los clientes de menor actividad.`,
+ `El promedio general es ${num(O.n,1)} compras y ${num(O.v,0)} por cliente, con un ticket de ${num(O.tk,1)}. Entre segmentos, las compras por cliente van de ${num(fl.mn,1)} (“${fl.nm}”) a ${num(fh.mn,1)} (“${fh.nm}”) y el ticket de ${num(tl.tk,1)} (“${tl.nm}”) a ${num(th.tk,1)} (“${th.nm}”): ${fh.mn/fl.mn>th.tk/tl.tk?"la frecuencia de compra":"el ticket por compra"} es lo que más separa a estos segmentos.`,
+ `Como solo hay un mes de datos, usa estos segmentos como punto de partida y vuelve a calcularlos cuando haya más historial.`];
+ document.getElementById("ins").innerHTML=L2.map(x=>`<li>${x}</li>`).join("");
+}
+document.getElementById("k").addEventListener("input",draw);
+document.getElementById("opt").addEventListener("click",()=>{if(R){document.getElementById("k").value=bestK();draw()}});
+window.addEventListener("load",()=>{init();FE.forEach((_,i)=>document.getElementById("f"+i).addEventListener("change",recompute));recompute()});
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{if(R)draw()});
+</script>
+</body>
+</html>
